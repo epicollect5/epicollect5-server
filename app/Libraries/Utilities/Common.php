@@ -444,6 +444,24 @@ class Common
     /**
      * Build the Cache-Control header for unversioned photo media URLs.
      */
+    /**
+     * Resolve an ec5_* error code to its human-readable label. Values that are not
+     * ec5_* codes (e.g. JSON Schema violation strings) are returned unchanged.
+     */
+    public static function resolveErrorCode(mixed $value): string
+    {
+        if (!is_string($value) || !preg_match('/^ec5_\d+$/', $value)) {
+            return (string) $value;
+        }
+
+        $label = config("epicollect.codes.$value");
+        if ($label === null) {
+            return $value;
+        }
+
+        return $value . ': ' . $label;
+    }
+
     public static function mediaHourlyCacheControl(): string
     {
         $hours = config('epicollect.media.cache_control.hours', 24);

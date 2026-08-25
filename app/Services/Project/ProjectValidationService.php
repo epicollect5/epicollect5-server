@@ -13,6 +13,7 @@ use ec5\Http\Validation\Project\RuleProjectDefinition as ProjectDefinitionValida
 use ec5\Http\Validation\Schemas\ProjectSchemaValidator;
 use ec5\Models\Project\Project;
 use ec5\Services\Mapping\ProjectMappingService;
+use ec5\Libraries\Utilities\Common;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
 
@@ -203,7 +204,7 @@ class ProjectValidationService
         $errors = $row['errors'] ?? [];
         $flat = [];
         array_walk_recursive($errors, function ($value) use (&$flat): void {
-            $flat[] = $this->resolveErrorCode($value);
+            $flat[] = Common::resolveErrorCode($value);
         });
 
         fputcsv($handle, [
@@ -260,21 +261,4 @@ class ProjectValidationService
         return true;
     }
 
-    /**
-     * Resolve an ec5_* error code to its human-readable label. Values that are not
-     * ec5_* codes (e.g. JSON Schema violation strings) are returned unchanged.
-     */
-    private function resolveErrorCode(mixed $value): string
-    {
-        if (!is_string($value) || !preg_match('/^ec5_\d+$/', $value)) {
-            return (string) $value;
-        }
-
-        $label = config("epicollect.codes.$value");
-        if ($label === null) {
-            return $value;
-        }
-
-        return $value . ': ' . $label;
-    }
 }

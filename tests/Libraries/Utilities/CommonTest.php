@@ -201,4 +201,30 @@ class CommonTest extends TestCase
 
         $this->assertSame('public, max-age=86400', Common::mediaHourlyCacheControl());
     }
+
+    public function test_resolve_error_code_returns_label_for_known_code(): void
+    {
+        $this->assertSame('ec5_67: No forms in this project.', Common::resolveErrorCode('ec5_67'));
+    }
+
+    public function test_resolve_error_code_returns_code_unchanged_when_unknown(): void
+    {
+        $this->assertSame('ec5_99999', Common::resolveErrorCode('ec5_99999'));
+    }
+
+    public function test_resolve_error_code_returns_non_ec5_string_unchanged(): void
+    {
+        $violation = 'The property project is required';
+        $this->assertSame($violation, Common::resolveErrorCode($violation));
+    }
+
+    public function test_resolve_error_code_returns_malformed_code_unchanged(): void
+    {
+        $this->assertSame('ec5_abc', Common::resolveErrorCode('ec5_abc'));
+    }
+
+    public function test_resolve_error_code_casts_non_string_value_to_string(): void
+    {
+        $this->assertSame('5', Common::resolveErrorCode(5));
+    }
 }

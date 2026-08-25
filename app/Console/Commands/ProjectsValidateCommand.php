@@ -4,6 +4,7 @@ namespace ec5\Console\Commands;
 
 use ec5\Models\Project\Project;
 use ec5\Services\Project\ProjectValidationService;
+use ec5\Libraries\Utilities\Common;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Storage;
 
@@ -118,27 +119,9 @@ class ProjectsValidateCommand extends Command
     {
         $flat = [];
         array_walk_recursive($errors, function ($value) use (&$flat): void {
-            $flat[] = $this->resolveErrorCode($value);
+            $flat[] = Common::resolveErrorCode($value);
         });
 
         return $flat;
-    }
-
-    /**
-     * Resolve an ec5_* error code to its human-readable label; leave non-code
-     * values (e.g. JSON Schema violation strings) unchanged. Mirrors the service.
-     */
-    private function resolveErrorCode(mixed $value): string
-    {
-        if (!is_string($value) || !preg_match('/^ec5_\d+$/', $value)) {
-            return (string) $value;
-        }
-
-        $label = config("epicollect.codes.$value");
-        if ($label === null) {
-            return $value;
-        }
-
-        return $value . ': ' . $label;
     }
 }
