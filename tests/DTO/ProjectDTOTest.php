@@ -8,6 +8,7 @@ use ec5\DTO\ProjectExtraDTO;
 use ec5\DTO\ProjectMappingDTO;
 use ec5\DTO\ProjectStatsDTO;
 use ec5\Services\Mapping\ProjectMappingService;
+use ec5\Services\Project\ProjectDefinitionSanitiserService;
 use Tests\TestCase;
 
 class ProjectDTOTest extends TestCase
@@ -84,7 +85,7 @@ class ProjectDTOTest extends TestCase
             ],
         ];
 
-        $sanitised = ProjectDTO::sanitiseProjectDefinitionForExport($definition);
+        $sanitised = ProjectDefinitionSanitiserService::sanitiseProjectDefinitionForExport($definition);
 
         // logo_url is always stripped from the returned definition
         $this->assertArrayNotHasKey('logo_url', $sanitised['project']);
@@ -116,17 +117,17 @@ class ProjectDTOTest extends TestCase
         // whitespace-only description normalises to the schema-legal empty string
         $crlf = $base;
         $crlf['project']['description'] = "\r\n";
-        $this->assertSame('', ProjectDTO::sanitiseProjectDefinitionForExport($crlf)['project']['description']);
+        $this->assertSame('', ProjectDefinitionSanitiserService::sanitiseProjectDefinitionForExport($crlf)['project']['description']);
 
         // a single collapsed space (collapseWhitespace output) also normalises to empty
         $space = $base;
         $space['project']['description'] = ' ';
-        $this->assertSame('', ProjectDTO::sanitiseProjectDefinitionForExport($space)['project']['description']);
+        $this->assertSame('', ProjectDefinitionSanitiserService::sanitiseProjectDefinitionForExport($space)['project']['description']);
 
         // genuine inner newlines are preserved (and valid), NOT emptied
         $inner = $base;
         $inner['project']['description'] = "Line A\r\nLine B";
-        $this->assertSame('Line A Line B', ProjectDTO::sanitiseProjectDefinitionForExport($inner)['project']['description']);
+        $this->assertSame('Line A Line B', ProjectDefinitionSanitiserService::sanitiseProjectDefinitionForExport($inner)['project']['description']);
 
         // small_description padding behaviour is untouched
         $short = ['project' => [
@@ -135,7 +136,7 @@ class ProjectDTOTest extends TestCase
             'forms' => [],
         ]];
         $min = (int) config('epicollect.limits.project.small_desc.min');
-        $this->assertSame($min, mb_strlen(ProjectDTO::sanitiseProjectDefinitionForExport($short)['project']['small_description']));
+        $this->assertSame($min, mb_strlen(ProjectDefinitionSanitiserService::sanitiseProjectDefinitionForExport($short)['project']['small_description']));
     }
 
     public function test_add_project_definition_sanitises_terminal_end_jumps_in_forms_and_branches()

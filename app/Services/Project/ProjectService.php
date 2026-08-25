@@ -245,6 +245,6 @@ class ProjectService
 
     public function sanitiseProjectDefinitionForExport(array $projectDefinition): array
     {
-        return ProjectDTO::sanitiseProjectDefinitionForExport($projectDefinition);
+        return ProjectDefinitionSanitiserService::sanitiseProjectDefinitionForExport($projectDefinition);
     }
 }

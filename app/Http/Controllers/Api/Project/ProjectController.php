@@ -20,6 +20,7 @@ use ec5\Libraries\Utilities\DateFormatConverter;
 use ec5\Models\Project\Project;
 use ec5\Models\Project\ProjectStats;
 use ec5\Services\Media\MediaCounterService;
+use ec5\Services\Project\ProjectDefinitionSanitiserService;
 use ec5\Services\Project\ProjectLogoService;
 use ec5\Traits\Eloquent\StatsRefresher;
 use ec5\Traits\Requests\RequestAttributes;
@@ -409,7 +410,7 @@ class ProjectController
 
     /**
      * If the raw payload fails validation solely because of legacy issues that
-     * are automatically fixed during import (see ProjectDTO::sanitiseProjectDefinitionForExport),
+     * are automatically fixed during import (see ProjectDefinitionSanitiserService::sanitiseProjectDefinitionForExport),
      * return a warning so clients know the payload would import successfully.
      * Returns null when the failure is not fully auto-fixable.
      */
@@ -429,7 +430,7 @@ class ProjectController
         // Build a sanitised copy of the definition — mirrors what the import path applies.
         $sanitised = $data;
         if (isset($sanitised['data'])) {
-            $sanitised['data'] = ProjectDTO::sanitiseProjectDefinitionForExport($sanitised['data']);
+            $sanitised['data'] = ProjectDefinitionSanitiserService::sanitiseProjectDefinitionForExport($sanitised['data']);
         }
 
         // Schema gate on the sanitised copy.

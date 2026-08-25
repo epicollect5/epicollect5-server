@@ -2,8 +2,8 @@
 
 namespace Tests\Http\Controllers\Api\Project;
 
-use ec5\DTO\ProjectDTO;
 use ec5\Libraries\Utilities\Generators;
+use ec5\Services\Project\ProjectDefinitionSanitiserService;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -882,7 +882,7 @@ class ProjectValidateImportControllerTest extends TestCase
             $this->assertEquals($warning, $error['warning']);
         }
         // Control: the sanitised copy would actually pass validation.
-        $sanitised = ['data' => ProjectDTO::sanitiseProjectDefinitionForExport($projectPayload)];
+        $sanitised = ['data' => ProjectDefinitionSanitiserService::sanitiseProjectDefinitionForExport($projectPayload)];
         $sanitisedResponse = $this->postValidateImport($sanitised);
         $this->assertEquals('passed', $sanitisedResponse->json('data.validation'));
     }
@@ -906,7 +906,7 @@ class ProjectValidateImportControllerTest extends TestCase
             $this->assertEquals($warning, $error['warning']);
         }
         // Control: sanitisation strips '>' and the copy passes.
-        $sanitised = ['data' => ProjectDTO::sanitiseProjectDefinitionForExport($projectPayload)];
+        $sanitised = ['data' => ProjectDefinitionSanitiserService::sanitiseProjectDefinitionForExport($projectPayload)];
         $sanitisedResponse = $this->postValidateImport($sanitised);
         $this->assertEquals('passed', $sanitisedResponse->json('data.validation'));
     }
@@ -930,7 +930,7 @@ class ProjectValidateImportControllerTest extends TestCase
             $this->assertEquals($warning, $error['warning']);
         }
         // Control: sanitisation turns "\r\n" into '' and the copy passes.
-        $sanitised = ['data' => ProjectDTO::sanitiseProjectDefinitionForExport($projectPayload)];
+        $sanitised = ['data' => ProjectDefinitionSanitiserService::sanitiseProjectDefinitionForExport($projectPayload)];
         $sanitisedResponse = $this->postValidateImport($sanitised);
         $this->assertEquals('passed', $sanitisedResponse->json('data.validation'));
     }
