@@ -328,28 +328,6 @@ class ProjectController
             return Response::apiSchemaSuccess($result['ref'], $result['name'], $result['schema_id']);
         }
 
-        return $this->warningErrorResponse('400', $result['errors'], $result['warning']);
-    }
-
-    /**
-     * Build a 400 error response, embedding the legacy-auto-fix warning (if any)
-     * inside each error object. No macro is used so the warning travels through the
-     * data argument rather than a dedicated macro parameter.
-     */
-    private function warningErrorResponse(string $httpStatusCode, array $errors, ?string $warning): JsonResponse
-    {
-        if ($warning !== null) {
-            foreach ($errors as &$error) {
-                $error['warning'] = $warning;
-            }
-            unset($error);
-        }
-
-        return new JsonResponse(
-            ['errors' => $errors],
-            (int) $httpStatusCode,
-            ['Content-Type' => 'application/vnd.api+json; charset=utf-8'],
-            0
-        );
+        return Response::apiWarningCode('400', $result['errors'], $result['warning']);
     }
 }

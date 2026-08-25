@@ -14,6 +14,7 @@ use ec5\Http\Validation\Schemas\ProjectSchemaValidator;
 use ec5\Models\Project\Project;
 use ec5\Services\Mapping\ProjectMappingService;
 use ec5\Libraries\Utilities\Common;
+use Illuminate\Support\Facades\Response;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
 
@@ -145,8 +146,8 @@ class ProjectValidationService
         }
 
         $errors = $result['stage'] === 'schema'
-            ? $this->formatSchemaViolations($result['errors'], $result['schema_id'])
-            : $this->formatKeyedErrors($result['errors']);
+            ? Response::apiSchemaError('400', $result['schema_id'], $result['errors'])->getData(true)['errors']
+            : Response::apiErrorCode('400', $result['errors'])->getData(true)['errors'];
 
         return [
             'status' => 'fail',
@@ -278,52 +279,6 @@ class ProjectValidationService
 
         // If the sanitised copy passes, every raw failure was auto-fixable.
         return config('epicollect.codes.ec5_409');
-    }
-
-    /**
-     * Format raw JSON Schema violations into the flat error objects used by the API response.
-     */
-    private function formatSchemaViolations(array $violations, string $schemaId): array
-    {
-        return array_map(function (string $message) use ($schemaId): array {
-            return [
-                'schema' => $schemaId,
-                'title' => $message,
-                'source' => 'project-json-validator',
-            ];
-        }, $violations);
-    }
-
-    /**
-     * Parse a keyed error structure (['source' => ['ec5_xxx', ...]]) into the
-     * flat error objects used by the response, mirroring Response::apiErrorCode.
-     */
-    private function formatKeyedErrors(array $errors): array
-    {
-        $parsed = [];
-        foreach ($errors as $key => $error) {
-            if (!is_array($error)) {
-                continue;
-            }
-            foreach ($error as $errorValue) {
-                if ($key === 'question') {
-                    $parsed[] = [
-                        'code' => 'question',
-                        'title' => $errorValue,
-                        'source' => 'question',
-                    ];
-                } else {
-                    $parsed[] = [
-                        'code' => $errorValue,
-                        'title' => str_contains($errorValue, 'ec5_')
-                            ? config('epicollect.codes.' . $errorValue)
-                            : $errorValue,
-                        'source' => $key,
-                    ];
-                }
-            }
-        }
-        return $parsed;
     }
 
     /**
