@@ -105,46 +105,11 @@ class ProjectValidationService
             ]
         ];
 
-        // 1. Basic structure check (mirrors validateImport).
-        $this->importJsonValidator->validate($payload);
-        if ($this->importJsonValidator->hasErrors()) {
-            return $this->fail($sourceDTO, $projectRow, $this->importJsonValidator->errors());
-        }
-
-        // 2. JSON Schema validation (mirrors validateImport).
-        if (!$this->projectSchemaValidator->validate($payload)) {
-            return $this->fail($sourceDTO, $projectRow, $this->projectSchemaValidator->violations());
-        }
-
-        // 3. Definition + mapping validation (mirrors validateImport).
-        // Use a FRESH, empty DTO here — exactly like the one injected into the
-        // validateImport endpoint. This ensures the mapping validator's additionalChecks
-        // only sees the EC5 AUTO mapping it builds internally, never the project's real
-        // mappings, so a custom default mapping name does not collide with itself.
-        $validateDTO = new ProjectDTO(
-            new ProjectDefinitionDTO(),
-            new ProjectExtraDTO(),
-            new ProjectMappingDTO(),
-            new ProjectStatsDTO(),
-            new ProjectMappingService()
-        );
-
-        try {
-            $validateDTO->validateProjectDefinitionAndMappings(
-                $payload['data'],
-                $this->projectDefinitionValidator,
-                $payload['meta']['project_mapping'],
-                $this->importProjectMappingValidator
-            );
-        } catch (Throwable $e) {
-            $errors = $this->importProjectMappingValidator->errors();
-            if (empty($errors)) {
-                $errors = $this->projectDefinitionValidator->errors();
-            }
-            if (empty($errors)) {
-                $errors = ['validation' => ['ec5_39']];
-            }
-            return $this->fail($sourceDTO, $projectRow, $errors);
+        // Validate the payload using the shared core — identical to the
+        // POST api/import/project/validate endpoint's 3-stage chain.
+        $result = $this->runValidationStages($payload);
+        if ($result['status'] === 'fail') {
+            return $this->fail($sourceDTO, $projectRow, $result['errors']);
         }
 
         return [
@@ -155,6 +120,210 @@ class ProjectValidationService
             'schema_id' => $this->projectSchemaValidator->schemaId(),
             'errors' => []
         ];
+    }
+
+    /**
+     * Validate a raw import payload (the same shape POST api/import/project/validate
+     * receives) through the 3-stage chain. Returns the outcome plus raw, unformatted
+     * errors so callers can shape them for their own transport (HTTP envelope vs CSV).
+     *
+     * @return array{status:string, name:string, ref:string, schema_id:string, stage:string, errors:array}
+     */
+    public function validateImportPayload(array $data): array
+    {
+        $result = $this->runValidationStages($data);
+
+        if ($result['status'] === 'pass') {
+            return [
+                'status' => 'pass',
+                'name' => $result['name'],
+                'ref' => $result['ref'],
+                'schema_id' => $result['schema_id'],
+                'errors' => [],
+                'warning' => null,
+            ];
+        }
+
+        $errors = $result['stage'] === 'schema'
+            ? $this->formatSchemaViolations($result['errors'], $result['schema_id'])
+            : $this->formatKeyedErrors($result['errors']);
+
+        return [
+            'status' => 'fail',
+            'name' => $result['name'],
+            'ref' => $result['ref'],
+            'schema_id' => $result['schema_id'],
+            'errors' => $errors,
+            'warning' => $this->computeLegacyAutoFixWarning($data),
+        ];
+    }
+
+    /**
+     * Run the 3-stage import validation chain: basic structure, JSON Schema, then
+     * definition + mapping. Returns a normalised result with the raw errors of the
+     * failing stage (or an empty array on pass).
+     *
+     * @return array{status:string, name:string, ref:string, schema_id:string, stage:string, errors:array}
+     */
+    private function runValidationStages(array $data): array
+    {
+        $name = data_get($data, 'data.project.name', 'Imported Project');
+        $ref = data_get($data, 'data.project.ref', '');
+
+        // 1. Basic structure check — data required, data.type = 'project', data.project is array.
+        $this->importJsonValidator->validate($data);
+        if ($this->importJsonValidator->hasErrors()) {
+            return $this->stageResult('fail', $name, $ref, 'json', $this->importJsonValidator->errors());
+        }
+
+        // 2. JSON Schema validation — full structural gate against the project schema.
+        if (!$this->projectSchemaValidator->validate($data)) {
+            return $this->stageResult('fail', $name, $ref, 'schema', $this->projectSchemaValidator->violations());
+        }
+
+        // 3. Definition + mapping validation. Use a FRESH, empty DTO — exactly like the one
+        // injected into the validateImport endpoint. This ensures the mapping validator's
+        // additionalChecks only sees the EC5 AUTO mapping it builds internally, never the
+        // project's real mappings, so a custom default mapping name does not collide with itself.
+        $validateDTO = new ProjectDTO(
+            new ProjectDefinitionDTO(),
+            new ProjectExtraDTO(),
+            new ProjectMappingDTO(),
+            new ProjectStatsDTO(),
+            new ProjectMappingService()
+        );
+
+        try {
+            $validateDTO->validateProjectDefinitionAndMappings(
+                $data['data'],
+                $this->projectDefinitionValidator,
+                data_get($data, 'meta.project_mapping'),
+                $this->importProjectMappingValidator
+            );
+        } catch (Throwable $e) {
+            $errors = $this->importProjectMappingValidator->errors();
+            if (empty($errors)) {
+                $errors = $this->projectDefinitionValidator->errors();
+            }
+            if (empty($errors)) {
+                $errors = ['validation' => ['ec5_39']];
+            }
+            return $this->stageResult('fail', $name, $ref, 'definition', $errors);
+        }
+
+        return $this->stageResult('pass', $name, $ref, 'definition', []);
+    }
+
+    /**
+     * @return array{status:string, name:string, ref:string, schema_id:string, stage:string, errors:array}
+     */
+    private function stageResult(string $status, string $name, string $ref, string $stage, array $errors): array
+    {
+        return [
+            'status' => $status,
+            'name' => $name,
+            'ref' => $ref,
+            'schema_id' => $this->projectSchemaValidator->schemaId(),
+            'stage' => $stage,
+            'errors' => $errors,
+        ];
+    }
+
+    /**
+     * If the raw payload fails validation solely because of legacy issues that are
+     * automatically fixed during import (see ProjectDefinitionSanitiserService::sanitiseProjectDefinitionForExport),
+     * return a warning so clients know the payload would import successfully.
+     * Returns null when the failure is not fully auto-fixable.
+     */
+    private function computeLegacyAutoFixWarning(array $data): ?string
+    {
+        // Auto-fixable issues only ever live inside data.project; if the basic
+        // structure is missing, this is a genuine error with nothing to fix.
+        $project = data_get($data, 'data.project');
+        if (!is_array($project)) {
+            return null;
+        }
+
+        // Build a sanitised copy of the definition — mirrors what the import path applies.
+        $sanitised = $data;
+        if (isset($sanitised['data'])) {
+            $sanitised['data'] = ProjectDefinitionSanitiserService::sanitiseProjectDefinitionForExport($sanitised['data']);
+        }
+
+        // Schema gate on the sanitised copy.
+        if (!$this->projectSchemaValidator->validate($sanitised)) {
+            return null;
+        }
+
+        // Definition + mapping gate on the sanitised copy, using a fresh DTO so we do not
+        // mutate the validated one.
+        $sanitisedDTO = new ProjectDTO(
+            new ProjectDefinitionDTO(),
+            new ProjectExtraDTO(),
+            new ProjectMappingDTO(),
+            new ProjectStatsDTO(),
+            new ProjectMappingService()
+        );
+
+        try {
+            $sanitisedDTO->validateProjectDefinitionAndMappings(
+                $sanitised['data'],
+                $this->projectDefinitionValidator,
+                data_get($sanitised, 'meta.project_mapping'),
+                $this->importProjectMappingValidator
+            );
+        } catch (Throwable) {
+            return null;
+        }
+
+        // If the sanitised copy passes, every raw failure was auto-fixable.
+        return config('epicollect.codes.ec5_409');
+    }
+
+    /**
+     * Format raw JSON Schema violations into the flat error objects used by the API response.
+     */
+    private function formatSchemaViolations(array $violations, string $schemaId): array
+    {
+        return array_map(function (string $message) use ($schemaId): array {
+            return [
+                'schema' => $schemaId,
+                'title' => $message,
+                'source' => 'project-json-validator',
+            ];
+        }, $violations);
+    }
+
+    /**
+     * Parse a keyed error structure (['source' => ['ec5_xxx', ...]]) into the
+     * flat error objects used by the response, mirroring Response::apiErrorCode.
+     */
+    private function formatKeyedErrors(array $errors): array
+    {
+        $parsed = [];
+        foreach ($errors as $key => $error) {
+            if (!is_array($error)) {
+                continue;
+            }
+            foreach ($error as $errorValue) {
+                if ($key === 'question') {
+                    $parsed[] = [
+                        'code' => 'question',
+                        'title' => $errorValue,
+                        'source' => 'question',
+                    ];
+                } else {
+                    $parsed[] = [
+                        'code' => $errorValue,
+                        'title' => str_contains($errorValue, 'ec5_')
+                            ? config('epicollect.codes.' . $errorValue)
+                            : $errorValue,
+                        'source' => $key,
+                    ];
+                }
+            }
+        }
+        return $parsed;
     }
 
     /**

@@ -4,31 +4,20 @@ namespace ec5\Http\Controllers\Api\Project;
 
 use Auth;
 use Carbon\Carbon;
-use ec5\DTO\ProjectDTO;
-use ec5\DTO\ProjectDefinitionDTO;
-use ec5\DTO\ProjectExtraDTO;
-use ec5\DTO\ProjectMappingDTO;
-use ec5\DTO\ProjectStatsDTO;
 use ec5\Http\Validation\Entries\Upload\RuleCanBulkUpload;
-use ec5\Services\Mapping\ProjectMappingService;
-use ec5\Http\Validation\Project\Mapping\RuleImportProjectMapping as ImportProjectMappingValidator;
-use ec5\Http\Validation\Project\RuleImportJson as ImportJsonValidator;
 use ec5\Http\Validation\Project\RuleName;
-use ec5\Http\Validation\Project\RuleProjectDefinition as ProjectDefinitionValidator;
-use ec5\Http\Validation\Schemas\ProjectSchemaValidator;
 use ec5\Libraries\Utilities\DateFormatConverter;
 use ec5\Models\Project\Project;
 use ec5\Models\Project\ProjectStats;
 use ec5\Services\Media\MediaCounterService;
-use ec5\Services\Project\ProjectDefinitionSanitiserService;
 use ec5\Services\Project\ProjectLogoService;
+use ec5\Services\Project\ProjectValidationService;
 use ec5\Traits\Eloquent\StatsRefresher;
 use ec5\Traits\Requests\RequestAttributes;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
-use Log;
 use Response;
 use Throwable;
 
@@ -323,177 +312,23 @@ class ProjectController
     }
 
     public function validateImport(
-        Request                    $request,
-        ProjectDefinitionValidator $projectDefinitionValidator,
-        ImportProjectMappingValidator $importProjectMappingValidator,
-        ImportJsonValidator        $importJsonValidator,
-        ProjectSchemaValidator     $projectSchemaValidator,
-        ProjectDTO                 $projectDTO
+        Request                 $request,
+        ProjectValidationService $projectValidationService
     ): JsonResponse {
-        // 1. Check Authorization Header
+        // 1. Authorisation — bearer token must match the configured import validation key.
         $token = $request->bearerToken();
         $expectedToken = config('epicollect.setup.api.import_project.validation_key');
         if (!$token || !hash_equals($expectedToken, $token)) {
             return Response::apiErrorCode('400', ['error' => ['ec5_257']]);
         }
 
-        $data = $request->all();
+        $result = $projectValidationService->validateImportPayload($request->all());
 
-        // 2. Basic structure check — is the payload shaped like a project request?
-        //    Checks: data required, data.type = 'project', data.project is array
-        $importJsonValidator->validate($data);
-
-        if ($importJsonValidator->hasErrors()) {
-            $warning = $this->legacyAutoFixWarning($data, $projectSchemaValidator, $projectDefinitionValidator, $importProjectMappingValidator);
-
-            return $this->warningErrorResponse('400', $this->parseKeyedErrors($importJsonValidator->errors()), $warning);
+        if ($result['status'] === 'pass') {
+            return Response::apiSchemaSuccess($result['ref'], $result['name'], $result['schema_id']);
         }
 
-        // 3. JSON Schema validation — full structural gate
-        //    Validates against public/schemas/project.schema.json
-        //    Checks: ref patterns, input keys, possible_answers limits,
-        //    enums, string lengths, emoji/< > restrictions etc.
-        if (!$projectSchemaValidator->validate($data)) {
-            // Capture the raw violations BEFORE the warning check: legacyAutoFixWarning
-            // re-runs the shared schema validator on the sanitised copy and would
-            // otherwise clobber these.
-            $schemaId = $projectSchemaValidator->schemaId();
-            $violations = $projectSchemaValidator->violations();
-            $warning = $this->legacyAutoFixWarning($data, $projectSchemaValidator, $projectDefinitionValidator, $importProjectMappingValidator);
-            $errors = array_map(function (string $message) use ($schemaId) {
-                return [
-                    'schema' => $schemaId,
-                    'title' => $message,
-                    'source' => 'project-json-validator',
-                ];
-            }, $violations);
-
-            return $this->warningErrorResponse('400', $errors, $warning);
-        }
-
-        $name = data_get($data, 'data.project.name', 'Imported Project');
-        $projectDefinitionData = $data['data'];
-
-        // We are validating, not importing: keep the payload's own project ref
-        // intact and echo it back, rather than generating and assigning a new one.
-        $projectRef = data_get($projectDefinitionData, 'project.ref', '');
-
-        try {
-            $projectDTO->validateProjectDefinitionAndMappings(
-                $projectDefinitionData,
-                $projectDefinitionValidator,
-                data_get($data, 'meta.project_mapping'),
-                $importProjectMappingValidator
-            );
-        } catch (Throwable $e) {
-            Log::error(__METHOD__ . ' failed.', ['exception' => $e->getMessage()]);
-            $errors = $importProjectMappingValidator->errors();
-            if (empty($errors)) {
-                $errors = $projectDefinitionValidator->errors();
-            }
-            if (empty($errors)) {
-                $errors = [
-                    'validation' => ['ec5_39']
-                ];
-            }
-            $warning = $this->legacyAutoFixWarning($data, $projectSchemaValidator, $projectDefinitionValidator, $importProjectMappingValidator);
-
-            return $this->warningErrorResponse('400', $this->parseKeyedErrors($errors), $warning);
-        }
-
-        return Response::apiSchemaSuccess(
-            $projectRef,
-            $name,
-            $projectSchemaValidator->schemaId()
-        );
-    }
-
-    /**
-     * If the raw payload fails validation solely because of legacy issues that
-     * are automatically fixed during import (see ProjectDefinitionSanitiserService::sanitiseProjectDefinitionForExport),
-     * return a warning so clients know the payload would import successfully.
-     * Returns null when the failure is not fully auto-fixable.
-     */
-    private function legacyAutoFixWarning(
-        array $data,
-        ProjectSchemaValidator $projectSchemaValidator,
-        ProjectDefinitionValidator $projectDefinitionValidator,
-        ImportProjectMappingValidator $importProjectMappingValidator
-    ): ?string {
-        // Auto-fixable issues only ever live inside data.project; if the basic
-        // structure is missing, this is a genuine error with nothing to fix.
-        $project = data_get($data, 'data.project');
-        if (!is_array($project)) {
-            return null;
-        }
-
-        // Build a sanitised copy of the definition — mirrors what the import path applies.
-        $sanitised = $data;
-        if (isset($sanitised['data'])) {
-            $sanitised['data'] = ProjectDefinitionSanitiserService::sanitiseProjectDefinitionForExport($sanitised['data']);
-        }
-
-        // Schema gate on the sanitised copy.
-        $schemaValid = $projectSchemaValidator->validate($sanitised);
-        if (!$schemaValid) {
-            return null;
-        }
-
-        // Definition + mapping gate on the sanitised copy, using a fresh DTO so we do not
-        // mutate the validated one passed in by the container.
-        $sanitisedDTO = new ProjectDTO(
-            new ProjectDefinitionDTO(),
-            new ProjectExtraDTO(),
-            new ProjectMappingDTO(),
-            new ProjectStatsDTO(),
-            new ProjectMappingService()
-        );
-
-        try {
-            $sanitisedDTO->validateProjectDefinitionAndMappings(
-                $sanitised['data'],
-                $projectDefinitionValidator,
-                data_get($sanitised, 'meta.project_mapping'),
-                $importProjectMappingValidator
-            );
-        } catch (Throwable) {
-            return null;
-        }
-
-        // If the sanitised copy passes, every raw failure was auto-fixable.
-        return config('epicollect.codes.ec5_409');
-    }
-
-    /**
-     * Parse a keyed error structure (['source' => ['ec5_xxx', ...]]) into the
-     * flat error objects used by the response, mirroring Response::apiErrorCode.
-     */
-    private function parseKeyedErrors(array $errors): array
-    {
-        $parsed = [];
-        foreach ($errors as $key => $error) {
-            if (!is_array($error)) {
-                continue;
-            }
-            foreach ($error as $errorValue) {
-                if ($key === 'question') {
-                    $parsed[] = [
-                        'code' => 'question',
-                        'title' => $errorValue,
-                        'source' => 'question',
-                    ];
-                } else {
-                    $parsed[] = [
-                        'code' => $errorValue,
-                        'title' => str_contains($errorValue, 'ec5_')
-                            ? config('epicollect.codes.' . $errorValue)
-                            : $errorValue,
-                        'source' => $key,
-                    ];
-                }
-            }
-        }
-        return $parsed;
+        return $this->warningErrorResponse('400', $result['errors'], $result['warning']);
     }
 
     /**

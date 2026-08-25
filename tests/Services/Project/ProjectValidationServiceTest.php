@@ -107,4 +107,72 @@ class ProjectValidationServiceTest extends TestCase
 
         $this->assertEquals('pass', $result['status'], json_encode($result['errors']));
     }
+
+    /**
+     * A valid import payload (the shape POST api/import/project/validate receives) passes
+     * and reports no warning.
+     */
+    public function test_validate_import_payload_valid_passes(): void
+    {
+        $project = factory(Project::class)->create();
+        factory(ProjectStructure::class)->create(['project_id' => $project->id]);
+
+        $result = $this->makeService()->validateImportPayload($this->buildImportPayload($project));
+
+        $this->assertEquals('pass', $result['status']);
+        $this->assertEmpty($result['errors']);
+        $this->assertNull($result['warning']);
+    }
+
+    /**
+     * A payload whose definition is invalid fails, with formatted error objects that carry
+     * the keyed source and resolved error code.
+     */
+    public function test_validate_import_payload_invalid_definition_fails(): void
+    {
+        $project = factory(Project::class)->create();
+        factory(ProjectStructure::class)->create(['project_id' => $project->id]);
+
+        $payload = $this->buildImportPayload($project);
+        $payload['data']['project']['category'] = 'not_a_real_category';
+
+        $result = $this->makeService()->validateImportPayload($payload);
+
+        $this->assertEquals('fail', $result['status']);
+        $this->assertNotEmpty($result['errors']);
+        foreach ($result['errors'] as $error) {
+            $this->assertArrayHasKey('source', $error);
+            $this->assertArrayHasKey('title', $error);
+        }
+    }
+
+    /**
+     * A payload missing the basic structure (no data.project) fails at the structure stage
+     * and is not auto-fixable (no warning).
+     */
+    public function test_validate_import_payload_malformed_json_has_no_warning(): void
+    {
+        $result = $this->makeService()->validateImportPayload(['data' => ['type' => 'project']]);
+
+        $this->assertEquals('fail', $result['status']);
+        $this->assertNull($result['warning']);
+    }
+
+    /**
+     * Build the raw import payload shape used by POST api/import/project/validate from a
+     * persisted project's definition and default mapping.
+     */
+    private function buildImportPayload(Project $project): array
+    {
+        $structure = ProjectStructure::where('project_id', $project->id)->firstOrFail();
+        $definition = json_decode($structure->project_definition, true);
+        $mapping = json_decode($structure->project_mapping, true);
+
+        return [
+            'data' => $definition,
+            'meta' => [
+                'project_mapping' => $mapping,
+            ],
+        ];
+    }
 }
