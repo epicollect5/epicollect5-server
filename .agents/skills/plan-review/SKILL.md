@@ -1,6 +1,9 @@
-# Plan Review
+---
+name: plan-review
+description: Use when the user asks to plan, design, propose, or implement any non-trivial change. Pressure-test the proposed approach, identify the real goal, find existing patterns and simpler alternatives, recommend the simplest solution, then produce an implementation plan. Trivial fixes may skip.
+---
 
-*Canonical skill definition. Agent wrappers: `.opencode/skills/plan-review/` and `.codex/skills/plan-review/`.*
+# Plan Review
 
 Perform a plan review before planning or implementing any non-trivial change. The
 goal is to prevent blindly executing the user's proposed implementation and to ensure the
