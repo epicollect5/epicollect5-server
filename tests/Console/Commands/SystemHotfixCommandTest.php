@@ -215,6 +215,38 @@ class SystemHotfixCommandTest extends TestCase
         $this->assertSame($this->manifest('old'), File::get($dest . '/.vite/manifest.json'));
     }
 
+    public function test_manifest_entry_outside_the_build_dir_is_rejected(): void
+    {
+        $public = $this->tempDir . '/public';
+        $dest = $public . '/pwa';
+        File::ensureDirectoryExists($dest . '/.vite');
+        File::put($dest . '/.vite/manifest.json', $this->manifest('old'));
+
+        //nested build whose manifest entry points one level above the build:
+        //the escape target exists in the archive, so only containment rejects it
+        $manifest = json_encode([
+            'index.html' => [
+                'file' => '../escape.js',
+                'isEntry' => true,
+            ],
+        ]);
+        $archivePath = $this->makeArchive('pwa', '99.0.0', [
+            'public/pwa/.vite/manifest.json' => $manifest,
+            'public/pwa/assets/index-new.js' => 'new',
+            'public/escape.js' => 'escape',
+        ]);
+        $url = 'https://example.test/pwa-99.0.0.tar.gz';
+        Http::fake([$url => Http::response(File::get($archivePath), 200)]);
+        config()->set('epicollect.setup.hotfix.pwa_url', $url);
+        $this->app->usePublicPath($public);
+
+        $this->artisan('system:hotfix', ['target' => 'pwa', '--release' => '99.0.0'])
+            ->expectsOutputToContain('PWA manifest entry file outside the build directory')
+            ->assertExitCode(1);
+
+        $this->assertSame($this->manifest('old'), File::get($dest . '/.vite/manifest.json'));
+    }
+
     public function test_unparsable_manifest_is_rejected(): void
     {
         $public = $this->tempDir . '/public';
@@ -301,6 +333,10 @@ class SystemHotfixCommandTest extends TestCase
         File::ensureDirectoryExists($public . '/.hotfix-backup-pwa-crashed/.vite');
         File::put($public . '/.hotfix-backup-pwa-crashed/.vite/manifest.json', $this->manifest('crashed'));
 
+        //the crashed backup is the only copy of the stored releases
+        File::ensureDirectoryExists($public . '/.hotfix-backup-pwa-crashed/releases');
+        File::put($public . '/.hotfix-backup-pwa-crashed/releases/pwa-98.7.0.tar.gz', 'old-archive');
+
         $archivePath = $this->makeArchive('pwa', '99.0.0', $this->buildFiles('new'));
         $url = 'https://example.test/pwa-99.0.0.tar.gz';
         Http::fake([$url => Http::response(File::get($archivePath), 200)]);
@@ -312,6 +348,31 @@ class SystemHotfixCommandTest extends TestCase
 
         $this->assertCount(0, glob($public . '/.hotfix-backup-pwa-*') ?: []);
         $this->assertSame($this->manifest('new'), File::get($public . '/pwa/.vite/manifest.json'));
+
+        //the release archive that lived only in the crashed backup survives
+        $this->assertSame('old-archive', File::get($public . '/pwa/releases/pwa-98.7.0.tar.gz'));
+        $this->assertTrue(File::exists($public . '/pwa/releases/pwa-99.0.0.tar.gz'));
+    }
+
+    public function test_rollback_restores_release_archive_from_crashed_backup(): void
+    {
+        $public = $this->tempDir . '/public';
+
+        //a crash left the backup holding the only copy of the release archive
+        $rollbackArchive = $this->makeArchive('pwa', '98.7.0', $this->buildFiles('rollback'));
+        File::ensureDirectoryExists($public . '/.hotfix-backup-pwa-crashed/releases');
+        File::copy($rollbackArchive, $public . '/.hotfix-backup-pwa-crashed/releases/pwa-98.7.0.tar.gz');
+
+        $this->app->usePublicPath($public);
+
+        $this->artisan('system:hotfix', ['target' => 'pwa', '--rollback' => '98.7.0'])
+            ->expectsOutputToContain('Rollback applied successfully')
+            ->assertExitCode(0);
+
+        $this->assertSame($this->manifest('rollback'), File::get($public . '/pwa/.vite/manifest.json'));
+        $this->assertTrue(File::exists($public . '/pwa/assets/index-rollback.js'));
+        $this->assertTrue(File::exists($public . '/pwa/releases/pwa-98.7.0.tar.gz'));
+        $this->assertCount(0, glob($public . '/.hotfix-backup-pwa-*') ?: []);
     }
 
     public function test_nested_build_under_public_pwa_is_selected_over_root_assets(): void
