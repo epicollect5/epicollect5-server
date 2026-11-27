@@ -98,6 +98,12 @@ class SystemHotfixCommand extends Command
             $lock = $this->acquireLock($target);
 
             try {
+                //recovery must run before the release store is recreated: storing
+                //the archive rebuilds the live tree, which would make the cleanup
+                //treat a crashed backup as stale and delete the only copy of the
+                //stored releases
+                $this->recoverCrashedBackup(dirname($config['dest']), basename($config['dest']));
+
                 //store the archive first: a failed copy must not leave the live
                 //build switched without the release needed to roll it back
                 $releaseArchivePath = $this->storeReleaseArchive($archivePath, $config, $version);
@@ -163,6 +169,10 @@ class SystemHotfixCommand extends Command
         }
 
         try {
+            //the release archive may exist only inside a backup left by a
+            //crashed run: restore it before reading the release store
+            $this->recoverCrashedBackup(dirname($config['dest']), basename($config['dest']));
+
             if (!is_file($archivePath)) {
                 $this->error('Rollback archive not found: ' . $archivePath);
                 return 1;
@@ -506,6 +516,19 @@ class SystemHotfixCommand extends Command
         if (!is_file($entryPath)) {
             throw new \RuntimeException('PWA manifest entry file missing in archive: ' . $entryFile);
         }
+
+        //an entry resolving outside the build would pass the is_file check while
+        //shipping nothing the shell can load: require containment after resolution
+        $resolvedSourceDir = realpath($sourceDir);
+        $resolvedEntryPath = realpath($entryPath);
+        if ($resolvedSourceDir === false || $resolvedEntryPath === false) {
+            throw new \RuntimeException('Unable to resolve PWA manifest entry path: ' . $entryFile);
+        }
+
+        if ($resolvedEntryPath !== $resolvedSourceDir &&
+            !str_starts_with($resolvedEntryPath, $resolvedSourceDir . DIRECTORY_SEPARATOR)) {
+            throw new \RuntimeException('PWA manifest entry file outside the build directory: ' . $entryFile);
+        }
     }
 
     /**
@@ -621,6 +644,8 @@ class SystemHotfixCommand extends Command
 
     private function removeStaleWorkDirs(string $parentDir, string $basename): void
     {
+        $this->recoverCrashedBackup($parentDir, $basename);
+
         $entries = scandir($parentDir) ?: [];
         foreach ($entries as $entry) {
             if (!str_starts_with($entry, '.hotfix-stage-' . $basename . '-') &&
@@ -633,21 +658,46 @@ class SystemHotfixCommand extends Command
                 continue;
             }
 
-            //a backup can be the only copy left after a crash: restore it when
-            //the live tree is gone, never delete it
-            $isBackup = str_starts_with($entry, '.hotfix-backup-');
-            $livePath = $parentDir . DIRECTORY_SEPARATOR . $basename;
-
-            if ($isBackup && !is_dir($livePath)) {
-                if (@rename($path, $livePath)) {
-                    continue;
-                }
-
-                $this->warn('Could not restore crashed hotfix backup, leaving it in place: ' . $path);
+            //a backup whose restore failed can be the only copy left after a
+            //crash: leave it in place while the live tree is still missing
+            if (str_starts_with($entry, '.hotfix-backup-') && !is_dir($parentDir . DIRECTORY_SEPARATOR . $basename)) {
                 continue;
             }
 
             File::deleteDirectory($path);
+        }
+    }
+
+    /**
+     * Puts the backup of a crashed run back in place when the live tree is
+     * gone: it can hold the only copy of the build and its release archives,
+     * so it is restored rather than cleaned up as stale. A backup that cannot
+     * be restored is left in place and reported.
+     */
+    private function recoverCrashedBackup(string $parentDir, string $basename): void
+    {
+        $livePath = $parentDir . DIRECTORY_SEPARATOR . $basename;
+        if (is_dir($livePath)) {
+            return;
+        }
+
+        $entries = scandir($parentDir) ?: [];
+        foreach ($entries as $entry) {
+            if (!str_starts_with($entry, '.hotfix-backup-' . $basename . '-')) {
+                continue;
+            }
+
+            $path = $parentDir . DIRECTORY_SEPARATOR . $entry;
+            if (!is_dir($path) || is_link($path)) {
+                continue;
+            }
+
+            if (@rename($path, $livePath)) {
+                return;
+            }
+
+            $this->warn('Could not restore crashed hotfix backup, leaving it in place: ' . $path);
+            return;
         }
     }
 
