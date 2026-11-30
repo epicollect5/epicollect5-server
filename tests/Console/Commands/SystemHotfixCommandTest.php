@@ -2,9 +2,11 @@
 
 namespace Tests\Console\Commands;
 
+use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
+use Mockery;
 use Tests\TestCase;
 
 class SystemHotfixCommandTest extends TestCase
@@ -68,16 +70,16 @@ class SystemHotfixCommandTest extends TestCase
         $this->assertFalse(File::exists($dest . '/assets/index-new.js'));
     }
 
-    public function test_download_stores_archive_and_replaces_target_preserving_releases(): void
+    public function test_download_stores_archive_and_replaces_target(): void
     {
         $public = $this->tempDir . '/public';
         $dest = $public . '/pwa';
         File::ensureDirectoryExists($dest . '/assets');
-        File::ensureDirectoryExists($dest . '/releases');
         File::ensureDirectoryExists($dest . '/.vite');
         File::put($dest . '/.vite/manifest.json', $this->manifest('old'));
         File::put($dest . '/assets/old.js', 'old');
-        File::put($dest . '/releases/pwa-98.7.0.tar.gz', 'old-archive');
+        File::ensureDirectoryExists($public . '/hotfix-releases/pwa');
+        File::put($public . '/hotfix-releases/pwa/pwa-98.7.0.tar.gz', 'old-archive');
 
         $archivePath = $this->makeArchive('pwa', '99.0.0', $this->buildFiles('new'));
 
@@ -93,31 +95,9 @@ class SystemHotfixCommandTest extends TestCase
         $this->assertSame($this->manifest('new'), File::get($dest . '/.vite/manifest.json'));
         $this->assertTrue(File::exists($dest . '/assets/index-new.js'));
         $this->assertFalse(File::exists($dest . '/assets/old.js'));
-        $this->assertTrue(File::exists($dest . '/releases/pwa-98.7.0.tar.gz'));
-        $this->assertTrue(File::exists($dest . '/releases/pwa-99.0.0.tar.gz'));
-    }
-
-    public function test_download_ignores_releases_directory_shipped_in_the_archive(): void
-    {
-        $public = $this->tempDir . '/public';
-        $dest = $public . '/pwa';
-        File::ensureDirectoryExists($dest . '/releases');
-        File::put($dest . '/releases/pwa-98.7.0.tar.gz', 'genuine-archive');
-
-        $files = $this->buildFiles('new');
-        $files['releases/pwa-98.7.0.tar.gz'] = 'incoming-archive';
-        $archivePath = $this->makeArchive('pwa', '99.0.0', $files);
-
-        $url = 'https://example.test/pwa-99.0.0.tar.gz';
-        Http::fake([$url => Http::response(File::get($archivePath), 200)]);
-        config()->set('epicollect.setup.hotfix.pwa_url', $url);
-        $this->app->usePublicPath($public);
-
-        $this->artisan('system:hotfix', ['target' => 'pwa', '--release' => '99.0.0'])
-            ->assertExitCode(0);
-
-        $this->assertSame('genuine-archive', File::get($dest . '/releases/pwa-98.7.0.tar.gz'));
-        $this->assertTrue(File::exists($dest . '/releases/pwa-99.0.0.tar.gz'));
+        //old and new archives live in the external release store
+        $this->assertSame('old-archive', File::get($public . '/hotfix-releases/pwa/pwa-98.7.0.tar.gz'));
+        $this->assertTrue(File::exists($public . '/hotfix-releases/pwa/pwa-99.0.0.tar.gz'));
     }
 
     public function test_rollback_uses_local_release_archive(): void
@@ -125,13 +105,13 @@ class SystemHotfixCommandTest extends TestCase
         $public = $this->tempDir . '/public';
         $dest = $public . '/pwa';
         File::ensureDirectoryExists($dest . '/assets');
-        File::ensureDirectoryExists($dest . '/releases');
         File::ensureDirectoryExists($dest . '/.vite');
         File::put($dest . '/.vite/manifest.json', $this->manifest('current'));
         File::put($dest . '/assets/index-current.js', 'current');
 
         $rollbackArchive = $this->makeArchive('pwa', '98.7.0', $this->buildFiles('rollback'));
-        File::copy($rollbackArchive, $dest . '/releases/pwa-98.7.0.tar.gz');
+        File::ensureDirectoryExists($public . '/hotfix-releases/pwa');
+        File::copy($rollbackArchive, $public . '/hotfix-releases/pwa/pwa-98.7.0.tar.gz');
 
         $this->app->usePublicPath($public);
 
@@ -141,13 +121,13 @@ class SystemHotfixCommandTest extends TestCase
 
         $this->assertSame($this->manifest('rollback'), File::get($dest . '/.vite/manifest.json'));
         $this->assertTrue(File::exists($dest . '/assets/index-rollback.js'));
-        $this->assertTrue(File::exists($dest . '/releases/pwa-98.7.0.tar.gz'));
+        $this->assertTrue(File::exists($public . '/hotfix-releases/pwa/pwa-98.7.0.tar.gz'));
     }
 
     public function test_rollback_reports_lock_contention_instead_of_missing_archive(): void
     {
         $public = $this->tempDir . '/public';
-        File::ensureDirectoryExists($public . '/pwa/releases');
+        File::ensureDirectoryExists($public . '/hotfix-releases/pwa');
         $this->app->usePublicPath($public);
 
         $lock = Cache::lock(
@@ -168,7 +148,7 @@ class SystemHotfixCommandTest extends TestCase
     public function test_rollback_fails_when_archive_missing(): void
     {
         $public = $this->tempDir . '/public';
-        File::ensureDirectoryExists($public . '/pwa/releases');
+        File::ensureDirectoryExists($public . '/hotfix-releases/pwa');
         $this->app->usePublicPath($public);
 
         $this->artisan('system:hotfix', ['target' => 'pwa', '--rollback' => '9.9.9'])
@@ -301,7 +281,6 @@ class SystemHotfixCommandTest extends TestCase
         $public = $this->tempDir . '/public';
         $dest = $public . '/pwa';
         File::ensureDirectoryExists($dest . '/assets');
-        File::ensureDirectoryExists($dest . '/releases');
         File::ensureDirectoryExists($dest . '/.vite');
         File::put($dest . '/.vite/manifest.json', $this->manifest('old'));
 
@@ -327,15 +306,11 @@ class SystemHotfixCommandTest extends TestCase
         $this->assertCount(0, glob($public . '/.hotfix-backup-pwa-*') ?: []);
     }
 
-    public function test_crashed_backup_is_restored_when_live_tree_is_missing(): void
+    public function test_stale_backup_is_cleaned_up_when_live_tree_is_missing(): void
     {
         $public = $this->tempDir . '/public';
         File::ensureDirectoryExists($public . '/.hotfix-backup-pwa-crashed/.vite');
         File::put($public . '/.hotfix-backup-pwa-crashed/.vite/manifest.json', $this->manifest('crashed'));
-
-        //the crashed backup is the only copy of the stored releases
-        File::ensureDirectoryExists($public . '/.hotfix-backup-pwa-crashed/releases');
-        File::put($public . '/.hotfix-backup-pwa-crashed/releases/pwa-98.7.0.tar.gz', 'old-archive');
 
         $archivePath = $this->makeArchive('pwa', '99.0.0', $this->buildFiles('new'));
         $url = 'https://example.test/pwa-99.0.0.tar.gz';
@@ -346,39 +321,13 @@ class SystemHotfixCommandTest extends TestCase
         $this->artisan('system:hotfix', ['target' => 'pwa', '--release' => '99.0.0'])
             ->assertExitCode(0);
 
-        $this->assertCount(0, glob($public . '/.hotfix-backup-pwa-*') ?: []);
         $this->assertSame($this->manifest('new'), File::get($public . '/pwa/.vite/manifest.json'));
-
-        //the release archive that lived only in the crashed backup survives
-        $this->assertSame('old-archive', File::get($public . '/pwa/releases/pwa-98.7.0.tar.gz'));
-        $this->assertTrue(File::exists($public . '/pwa/releases/pwa-99.0.0.tar.gz'));
-    }
-
-    public function test_rollback_restores_release_archive_from_crashed_backup(): void
-    {
-        $public = $this->tempDir . '/public';
-
-        //a crash left the backup holding the only copy of the release archive
-        $rollbackArchive = $this->makeArchive('pwa', '98.7.0', $this->buildFiles('rollback'));
-        File::ensureDirectoryExists($public . '/.hotfix-backup-pwa-crashed/releases');
-        File::copy($rollbackArchive, $public . '/.hotfix-backup-pwa-crashed/releases/pwa-98.7.0.tar.gz');
-
-        $this->app->usePublicPath($public);
-
-        $this->artisan('system:hotfix', ['target' => 'pwa', '--rollback' => '98.7.0'])
-            ->expectsOutputToContain('Rollback applied successfully')
-            ->assertExitCode(0);
-
-        $this->assertSame($this->manifest('rollback'), File::get($public . '/pwa/.vite/manifest.json'));
-        $this->assertTrue(File::exists($public . '/pwa/assets/index-rollback.js'));
-        $this->assertTrue(File::exists($public . '/pwa/releases/pwa-98.7.0.tar.gz'));
         $this->assertCount(0, glob($public . '/.hotfix-backup-pwa-*') ?: []);
     }
 
     public function test_nested_build_under_public_pwa_is_selected_over_root_assets(): void
     {
         $public = $this->tempDir . '/public';
-        File::ensureDirectoryExists($public . '/pwa/releases');
 
         $archivePath = $this->makeArchive('pwa', '99.0.0', [
             'assets/other.js' => 'root-noise',
@@ -399,19 +348,12 @@ class SystemHotfixCommandTest extends TestCase
         $this->assertFalse(File::exists($public . '/pwa/assets/other.js'));
     }
 
-    public function test_failed_release_restore_keeps_the_previous_build(): void
+    public function test_failed_staging_keeps_the_previous_build(): void
     {
         $public = $this->tempDir . '/public';
         $dest = $public . '/pwa';
         File::ensureDirectoryExists($dest . '/.vite');
         File::put($dest . '/.vite/manifest.json', $this->manifest('old'));
-        File::ensureDirectoryExists($dest . '/releases');
-
-        //an unreadable stored archive makes the release restore fail after the
-        //live build was already switched
-        $storedArchive = $dest . '/releases/pwa-98.7.0.tar.gz';
-        File::put($storedArchive, 'old-archive');
-        chmod($storedArchive, 0000);
 
         $archivePath = $this->makeArchive('pwa', '99.0.0', $this->buildFiles('new'));
         $url = 'https://example.test/pwa-99.0.0.tar.gz';
@@ -419,19 +361,19 @@ class SystemHotfixCommandTest extends TestCase
         config()->set('epicollect.setup.hotfix.pwa_url', $url);
         $this->app->usePublicPath($public);
 
-        try {
-            $this->artisan('system:hotfix', ['target' => 'pwa', '--release' => '99.0.0'])
-                ->assertExitCode(1);
-        } finally {
-            chmod($storedArchive, 0644);
-        }
+        //staging fails right before the swap: the live tree must stay intact
+        $fs = Mockery::mock(Filesystem::class . '[copyDirectory]');
+        $fs->shouldReceive('copyDirectory')->once()->andReturn(false);
+        File::swap($fs);
 
-        //the previous build is back in place and the live tree is not lost
+        $this->artisan('system:hotfix', ['target' => 'pwa', '--release' => '99.0.0'])
+            ->expectsOutputToContain('Unable to stage hotfix files')
+            ->assertExitCode(1);
+
         $this->assertSame($this->manifest('old'), File::get($dest . '/.vite/manifest.json'));
         $this->assertFalse(File::exists($dest . '/assets/index-new.js'));
-        $this->assertSame('old-archive', File::get($storedArchive));
-        $this->assertCount(0, glob($public . '/.hotfix-backup-pwa-*') ?: []);
         $this->assertCount(0, glob($public . '/.hotfix-stage-pwa-*') ?: []);
+        $this->assertCount(0, glob($public . '/.hotfix-backup-pwa-*') ?: []);
     }
 
     /**
