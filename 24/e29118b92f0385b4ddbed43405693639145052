@@ -1,0 +1,14 @@
+.coderabbit.yml
+  h_2231ff2aa93473 13-17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "24e29118b92f0385b4ddbed43405693639145052",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
