@@ -1,0 +1,16 @@
+tools/count-readme-inputs.sql
+  h_2231ff2aa93473 1-14
+tools/export-readme-inputs.sql
+  h_2231ff2aa93473 1-45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f5b3bea4c7820a1e735b49ca5de1b06ef717c517",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
