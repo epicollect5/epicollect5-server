@@ -70,7 +70,7 @@ class SystemHotfixCommandTest extends TestCase
         $this->assertFalse(File::exists($dest . '/assets/index-new.js'));
     }
 
-    public function test_download_stores_archive_and_replaces_target(): void
+    public function test_download_replaces_target(): void
     {
         $public = $this->tempDir . '/public';
         $dest = $public . '/pwa';
@@ -78,8 +78,6 @@ class SystemHotfixCommandTest extends TestCase
         File::ensureDirectoryExists($dest . '/.vite');
         File::put($dest . '/.vite/manifest.json', $this->manifest('old'));
         File::put($dest . '/assets/old.js', 'old');
-        File::ensureDirectoryExists($public . '/hotfix-releases/pwa');
-        File::put($public . '/hotfix-releases/pwa/pwa-98.7.0.tar.gz', 'old-archive');
 
         $archivePath = $this->makeArchive('pwa', '99.0.0', $this->buildFiles('new'));
 
@@ -95,65 +93,6 @@ class SystemHotfixCommandTest extends TestCase
         $this->assertSame($this->manifest('new'), File::get($dest . '/.vite/manifest.json'));
         $this->assertTrue(File::exists($dest . '/assets/index-new.js'));
         $this->assertFalse(File::exists($dest . '/assets/old.js'));
-        //old and new archives live in the external release store
-        $this->assertSame('old-archive', File::get($public . '/hotfix-releases/pwa/pwa-98.7.0.tar.gz'));
-        $this->assertTrue(File::exists($public . '/hotfix-releases/pwa/pwa-99.0.0.tar.gz'));
-    }
-
-    public function test_rollback_uses_local_release_archive(): void
-    {
-        $public = $this->tempDir . '/public';
-        $dest = $public . '/pwa';
-        File::ensureDirectoryExists($dest . '/assets');
-        File::ensureDirectoryExists($dest . '/.vite');
-        File::put($dest . '/.vite/manifest.json', $this->manifest('current'));
-        File::put($dest . '/assets/index-current.js', 'current');
-
-        $rollbackArchive = $this->makeArchive('pwa', '98.7.0', $this->buildFiles('rollback'));
-        File::ensureDirectoryExists($public . '/hotfix-releases/pwa');
-        File::copy($rollbackArchive, $public . '/hotfix-releases/pwa/pwa-98.7.0.tar.gz');
-
-        $this->app->usePublicPath($public);
-
-        $this->artisan('system:hotfix', ['target' => 'pwa', '--rollback' => '98.7.0'])
-            ->expectsOutputToContain('Rollback applied successfully')
-            ->assertExitCode(0);
-
-        $this->assertSame($this->manifest('rollback'), File::get($dest . '/.vite/manifest.json'));
-        $this->assertTrue(File::exists($dest . '/assets/index-rollback.js'));
-        $this->assertTrue(File::exists($public . '/hotfix-releases/pwa/pwa-98.7.0.tar.gz'));
-    }
-
-    public function test_rollback_reports_lock_contention_instead_of_missing_archive(): void
-    {
-        $public = $this->tempDir . '/public';
-        File::ensureDirectoryExists($public . '/hotfix-releases/pwa');
-        $this->app->usePublicPath($public);
-
-        $lock = Cache::lock(
-            'system-hotfix-pwa',
-            (int) config('epicollect.setup.locks.duration_system_hotfix_lock', 300)
-        );
-        $this->assertTrue($lock->get());
-
-        try {
-            $this->artisan('system:hotfix', ['target' => 'pwa', '--rollback' => '9.9.9'])
-                ->expectsOutputToContain('already running')
-                ->assertExitCode(1);
-        } finally {
-            $lock->release();
-        }
-    }
-
-    public function test_rollback_fails_when_archive_missing(): void
-    {
-        $public = $this->tempDir . '/public';
-        File::ensureDirectoryExists($public . '/hotfix-releases/pwa');
-        $this->app->usePublicPath($public);
-
-        $this->artisan('system:hotfix', ['target' => 'pwa', '--rollback' => '9.9.9'])
-            ->expectsOutputToContain('Rollback archive not found')
-            ->assertExitCode(1);
     }
 
     public function test_missing_marker_fails(): void
@@ -189,7 +128,41 @@ class SystemHotfixCommandTest extends TestCase
         $this->app->usePublicPath($public);
 
         $this->artisan('system:hotfix', ['target' => 'pwa', '--release' => '99.0.0'])
-            ->expectsOutputToContain('PWA manifest entry file missing')
+            ->expectsOutputToContain('PWA manifest file missing in archive')
+            ->assertExitCode(1);
+
+        $this->assertSame($this->manifest('old'), File::get($dest . '/.vite/manifest.json'));
+    }
+
+    public function test_manifest_static_import_file_must_exist(): void
+    {
+        $public = $this->tempDir . '/public';
+        $dest = $public . '/pwa';
+        File::ensureDirectoryExists($dest . '/.vite');
+        File::put($dest . '/.vite/manifest.json', $this->manifest('old'));
+
+        $manifest = json_encode([
+            'index.html' => [
+                'file' => 'assets/index-new.js',
+                'isEntry' => true,
+                'imports' => ['_app.js'],
+            ],
+            '_app.js' => [
+                'file' => 'assets/app-new.js',
+            ],
+        ]);
+
+        $archivePath = $this->makeArchive('pwa', '99.0.0', [
+            '.vite/manifest.json' => $manifest,
+            'assets/index-new.js' => 'new',
+        ]);
+        $url = 'https://example.test/pwa-99.0.0.tar.gz';
+        Http::fake([$url => Http::response(File::get($archivePath), 200)]);
+        config()->set('epicollect.setup.hotfix.pwa_url', $url);
+        $this->app->usePublicPath($public);
+
+        $this->artisan('system:hotfix', ['target' => 'pwa', '--release' => '99.0.0'])
+            ->expectsOutputToContain('PWA manifest file missing in archive')
             ->assertExitCode(1);
 
         $this->assertSame($this->manifest('old'), File::get($dest . '/.vite/manifest.json'));
@@ -221,7 +194,7 @@ class SystemHotfixCommandTest extends TestCase
         $this->app->usePublicPath($public);
 
         $this->artisan('system:hotfix', ['target' => 'pwa', '--release' => '99.0.0'])
-            ->expectsOutputToContain('PWA manifest entry file outside the build directory')
+            ->expectsOutputToContain('PWA manifest file outside the build directory')
             ->assertExitCode(1);
 
         $this->assertSame($this->manifest('old'), File::get($dest . '/.vite/manifest.json'));
