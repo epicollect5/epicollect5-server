@@ -16,10 +16,9 @@ class SystemHotfixCommand extends Command
     protected $signature = 'system:hotfix
         {target : Target to hotfix: pwa|fb|dw}
         {--release= : Release version label for downloaded archive name}
-        {--rollback= : Roll back to a stored local release version}
         {--dry-run : Validate and report actions without modifying files}';
 
-    protected $description = 'Hotfix PWA/formbuilder/dataviewer from a versioned release archive';
+    protected $description = 'Hotfix PWA/formbuilder/dataviewer from a versioned release archive (download, validate, atomic replace)';
 
     public function handle(): int
     {
@@ -32,30 +31,16 @@ class SystemHotfixCommand extends Command
         }
 
         $config = $targets[$target];
-        $rollbackVersion = $this->option('rollback');
         $isDryRun = (bool) $this->option('dry-run');
-
-        $releaseVersion = $this->option('release');
-        $hasRollback = $rollbackVersion !== null && trim((string) $rollbackVersion) !== '';
-        $hasRelease = $releaseVersion !== null && trim((string) $releaseVersion) !== '';
-
-        if ($hasRollback && $hasRelease) {
-            $this->error('Use either --rollback or --release, not both.');
-            return 1;
-        }
 
         //single-operator tool: a second invocation while one is running bails out
         $lock = null;
         try {
             $lock = $this->acquireLock($target);
-
-            return $hasRollback
-                ? $this->handleRollback($target, $config, trim((string) $rollbackVersion), $isDryRun)
-                : $this->handleDownload($target, $config, $isDryRun);
+            return $this->handleDownload($target, $config, $isDryRun);
         } catch (Throwable $e) {
             Log::error('system:hotfix failed', [
                 'target' => $target,
-                'mode' => $hasRollback ? 'rollback' : 'download',
                 'error' => $e->getMessage(),
             ]);
             $this->error($e->getMessage());
@@ -66,7 +51,7 @@ class SystemHotfixCommand extends Command
     }
 
     /**
-     * @param array{env: string, config: string, dest: string, releases: string, prefix: string, marker: string} $config
+     * @param array{env: string, config: string, dest: string, prefix: string, marker: string} $config
      */
     private function handleDownload(string $target, array $config, bool $isDryRun): int
     {
@@ -86,12 +71,10 @@ class SystemHotfixCommand extends Command
         $archivePath = $tempWorkspace . DIRECTORY_SEPARATOR . $config['prefix'] . '-' . $version . '.tar.gz';
 
         try {
-            $this->info('Mode: download');
-            $this->line('Target: ' . $target);
+            $this->info('Target: ' . $target);
             $this->line('Version: ' . $version);
             $this->line('URL: ' . $url);
             $this->line('Destination: ' . $config['dest']);
-            $this->line('Archive: ' . $archivePath);
 
             $this->downloadArchive($url, $archivePath);
             $sourceDir = $this->extractAndLocateSource($archivePath, $tempWorkspace, $config);
@@ -101,27 +84,20 @@ class SystemHotfixCommand extends Command
                 return 0;
             }
 
-            //store the archive first: a failed copy must not leave the live
-            //build switched without the release needed to roll it back
-            $releaseArchivePath = $this->storeReleaseArchive($archivePath, $config, $version);
             $this->atomicReplace($sourceDir, $config['dest']);
 
             Log::info('system:hotfix applied', [
                 'target' => $target,
-                'mode' => 'download',
                 'version' => $version,
                 'url' => $this->safeUrlForLog($url),
-                'release_archive' => $releaseArchivePath,
                 'destination' => $config['dest'],
             ]);
 
             $this->info('Hotfix applied successfully for ' . $target . ' version ' . $version . '.');
-            $this->line('Stored release archive: ' . $releaseArchivePath);
             return 0;
         } catch (Throwable $e) {
             Log::error('system:hotfix failed', [
                 'target' => $target,
-                'mode' => 'download',
                 'version' => $version,
                 'url' => $this->safeUrlForLog($url),
                 'error' => $e->getMessage(),
@@ -134,64 +110,7 @@ class SystemHotfixCommand extends Command
     }
 
     /**
-     * @param array{env: string, config: string, dest: string, releases: string, prefix: string, marker: string} $config
-     */
-    private function handleRollback(string $target, array $config, string $version, bool $isDryRun): int
-    {
-        $archivePath = $this->releaseArchivePath($config, $version);
-
-        try {
-            if (!is_file($archivePath)) {
-                $this->error('Rollback archive not found: ' . $archivePath);
-                return 1;
-            }
-
-            $tempWorkspace = $this->createTempWorkspace($target);
-
-            try {
-                $this->info('Mode: rollback');
-                $this->line('Target: ' . $target);
-                $this->line('Version: ' . $version);
-                $this->line('Archive: ' . $archivePath);
-                $this->line('Destination: ' . $config['dest']);
-
-                $sourceDir = $this->extractAndLocateSource($archivePath, $tempWorkspace, $config);
-
-                if ($isDryRun) {
-                    $this->info('Dry run: validation passed, no files modified.');
-                    return 0;
-                }
-
-                $this->atomicReplace($sourceDir, $config['dest']);
-
-                Log::info('system:hotfix rollback applied', [
-                    'target' => $target,
-                    'mode' => 'rollback',
-                    'version' => $version,
-                    'archive' => $archivePath,
-                    'destination' => $config['dest'],
-                ]);
-
-                $this->info('Rollback applied successfully for ' . $target . ' version ' . $version . '.');
-                return 0;
-            } finally {
-                File::deleteDirectory($tempWorkspace);
-            }
-        } catch (Throwable $e) {
-            Log::error('system:hotfix rollback failed', [
-                'target' => $target,
-                'mode' => 'rollback',
-                'version' => $version,
-                'archive' => $archivePath,
-                'error' => $e->getMessage(),
-            ]);
-            $this->error($e->getMessage());
-            return 1;
-        }
-    }
-
-    /**
-     * @return array<string, array{env: string, config: string, dest: string, releases: string, prefix: string, marker: string}>
+     * @return array<string, array{env: string, config: string, dest: string, prefix: string, marker: string}>
      */
     private function targetMap(): array
     {
@@ -200,7 +119,6 @@ class SystemHotfixCommand extends Command
                 'env' => 'HOTFIX_PWA_URL',
                 'config' => 'epicollect.setup.hotfix.pwa_url',
                 'dest' => public_path('pwa'),
-                'releases' => public_path('hotfix-releases/pwa'),
                 'prefix' => 'pwa',
                 'marker' => '.vite/manifest.json',
             ],
@@ -208,7 +126,6 @@ class SystemHotfixCommand extends Command
                 'env' => 'HOTFIX_FORMBUILDER_URL',
                 'config' => 'epicollect.setup.hotfix.formbuilder_url',
                 'dest' => public_path('formbuilder'),
-                'releases' => public_path('hotfix-releases/fb'),
                 'prefix' => 'fb',
                 'marker' => 'js/formbuilder.js',
             ],
@@ -216,7 +133,6 @@ class SystemHotfixCommand extends Command
                 'env' => 'HOTFIX_DATAVIEWER_URL',
                 'config' => 'epicollect.setup.hotfix.dataviewer_url',
                 'dest' => public_path('dataviewer'),
-                'releases' => public_path('hotfix-releases/dw'),
                 'prefix' => 'dv',
                 'marker' => 'js/dataviewer.js',
             ],
@@ -283,7 +199,7 @@ class SystemHotfixCommand extends Command
     }
 
     /**
-     * @param array{env: string, config: string, dest: string, releases: string, prefix: string, marker: string} $config
+     * @param array{env: string, config: string, dest: string, prefix: string, marker: string} $config
      */
     private function extractAndLocateSource(string $archivePath, string $tempWorkspace, array $config): string
     {
@@ -340,7 +256,7 @@ class SystemHotfixCommand extends Command
     }
 
     /**
-     * @param array{env: string, config: string, dest: string, releases: string, prefix: string, marker: string} $config
+     * @param array{env: string, config: string, dest: string, prefix: string, marker: string} $config
      */
     private function locateSourceDir(string $extractDir, array $config): string
     {
@@ -381,51 +297,77 @@ class SystemHotfixCommand extends Command
             throw new \RuntimeException('PWA manifest is not valid JSON: ' . $marker);
         }
 
-        $entryFile = $manifest['index.html']['file'] ?? null;
-        if (!is_string($entryFile) || $entryFile === '') {
-            throw new \RuntimeException('PWA manifest has no index.html entry file: ' . $marker);
-        }
-
-        $entryPath = $sourceDir . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $entryFile);
-        if (!is_file($entryPath)) {
-            throw new \RuntimeException('PWA manifest entry file missing in archive: ' . $entryFile);
-        }
-
-        //an entry resolving outside the build would pass the is_file check while
-        //shipping nothing the shell can load: require containment after resolution
         $resolvedSourceDir = realpath($sourceDir);
-        $resolvedEntryPath = realpath($entryPath);
-        if ($resolvedSourceDir === false || $resolvedEntryPath === false) {
-            throw new \RuntimeException('Unable to resolve PWA manifest entry path: ' . $entryFile);
+        if ($resolvedSourceDir === false) {
+            throw new \RuntimeException('Unable to resolve PWA build directory: ' . $sourceDir);
         }
 
-        if ($resolvedEntryPath !== $resolvedSourceDir &&
-            !str_starts_with($resolvedEntryPath, $resolvedSourceDir . DIRECTORY_SEPARATOR)) {
-            throw new \RuntimeException('PWA manifest entry file outside the build directory: ' . $entryFile);
-        }
+        $this->assertManifestFilesReachable($manifest, $sourceDir, $resolvedSourceDir, $marker);
     }
 
     /**
-     * @param array{env: string, config: string, dest: string, releases: string, prefix: string, marker: string} $config
+     * @param array<string, mixed> $manifest
      */
-    private function releaseArchivePath(array $config, string $version): string
-    {
-        return $config['releases'] . DIRECTORY_SEPARATOR . $config['prefix'] . '-' . $version . '.tar.gz';
-    }
-
-    /**
-     * @param array{env: string, config: string, dest: string, releases: string, prefix: string, marker: string} $config
-     */
-    private function storeReleaseArchive(string $archivePath, array $config, string $version): string
-    {
-        File::ensureDirectoryExists($config['releases']);
-        $destination = $this->releaseArchivePath($config, $version);
-
-        if (!File::copy($archivePath, $destination)) {
-            throw new \RuntimeException('Unable to store release archive: ' . $destination);
+    private function assertManifestFilesReachable(
+        array $manifest,
+        string $sourceDir,
+        string $resolvedSourceDir,
+        string $marker
+    ): void {
+        $indexEntry = $manifest['index.html'] ?? null;
+        if (!is_array($indexEntry)) {
+            throw new \RuntimeException('PWA manifest has no index.html entry: ' . $marker);
         }
 
-        return $destination;
+        $queue = ['index.html'];
+        $visited = [];
+
+        while ($queue !== []) {
+            $key = array_shift($queue);
+            if (isset($visited[$key])) {
+                continue;
+            }
+            $visited[$key] = true;
+
+            $entry = $manifest[$key] ?? null;
+            if (!is_array($entry)) {
+                throw new \RuntimeException('PWA manifest references missing import: ' . $key);
+            }
+
+            $file = $entry['file'] ?? null;
+            if (!is_string($file) || $file === '') {
+                throw new \RuntimeException('PWA manifest entry has no file: ' . $key);
+            }
+
+            $filePath = $sourceDir . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $file);
+            if (!is_file($filePath)) {
+                throw new \RuntimeException('PWA manifest file missing in archive: ' . $file);
+            }
+
+            $resolvedFilePath = realpath($filePath);
+            if ($resolvedFilePath === false) {
+                throw new \RuntimeException('Unable to resolve PWA manifest file path: ' . $file);
+            }
+
+            if ($resolvedFilePath !== $resolvedSourceDir &&
+                !str_starts_with($resolvedFilePath, $resolvedSourceDir . DIRECTORY_SEPARATOR)) {
+                throw new \RuntimeException('PWA manifest file outside the build directory: ' . $file);
+            }
+
+            $imports = $entry['imports'] ?? [];
+            if (!is_array($imports)) {
+                throw new \RuntimeException('PWA manifest imports must be an array: ' . $key);
+            }
+
+            foreach ($imports as $importKey) {
+                if (!is_string($importKey) || $importKey === '') {
+                    throw new \RuntimeException('PWA manifest import key must be a string: ' . $key);
+                }
+                if (!isset($visited[$importKey])) {
+                    $queue[] = $importKey;
+                }
+            }
+        }
     }
 
     private function atomicReplace(string $sourceDir, string $destination): void
