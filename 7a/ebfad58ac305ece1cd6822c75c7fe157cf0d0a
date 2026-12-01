@@ -1,0 +1,16 @@
+tools/count-question-regex.sql
+  h_2231ff2aa93473 1-13
+tools/export-question-regex.sql
+  h_2231ff2aa93473 1-46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7aebfad58ac305ece1cd6822c75c7fe157cf0d0a",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
