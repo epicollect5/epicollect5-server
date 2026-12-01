@@ -3,7 +3,7 @@
 namespace Tests\Libraries\Utilities;
 
 use ec5\Libraries\Utilities\ProjectRegex;
-use PHPUnit\Framework\TestCase;
+use Tests\TestCase;
 
 class ProjectRegexTest extends TestCase
 {
