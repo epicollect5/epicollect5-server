@@ -140,6 +140,19 @@ The architecture has since moved to a single droplet with S3 for media storage. 
 | `after_pull-dev.sh` | Post-pull cache clearing for dev |
 | `laravel_storage_folders.sh` | Storage directory structure builder (deprecated) |
 
+### Hotfix command
+
+`php artisan system:hotfix {target}` updates a frontend build (`pwa`, `fb`, `dw`) from a versioned `.tar.gz` archive.
+
+Flow:
+
+1. Resolve the archive URL from `epicollect.setup.hotfix.*_url` and infer `--release` from the filename when omitted.
+2. Download the archive into `storage/app/tmp/hotfix`.
+3. Extract with `tar`, reject path traversal/symlinks, and locate the build root.
+4. Validate the target marker. For PWA, parse `.vite/manifest.json` and verify the `index.html` entry plus reachable static `imports` files exist inside the build.
+5. Stop with no file changes on `--dry-run`; otherwise atomically replace the live public target directory.
+6. Clean up the temp workspace and release the per-target lock.
+
 ### Media storage
 
 Storage uploads should go through configured disks (local or S3). Check `config/filesystems.php` for disk aliases.

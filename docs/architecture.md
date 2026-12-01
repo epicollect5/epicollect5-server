@@ -78,6 +78,22 @@ Guard and middleware:
 Public media routes have an additional media limiter. The global external API limiter is IP-scoped, while project-scoped
 read/media limiters are keyed by project slug so rotating client IPs do not bypass project-level throttles.
 
+## Frontend Hotfix Flow
+
+`system:hotfix {target}` provides a controlled path for replacing a public frontend build without a full deploy. Targets are `pwa`, `fb` (formbuilder), and `dw` (dataviewer), configured in `config/epicollect/setup.php`.
+
+Flow:
+
+- acquire a per-target cache lock to prevent concurrent hotfix runs
+- download the configured `.tar.gz` archive to a temp workspace
+- extract safely, rejecting path traversal and symlinks
+- locate the build root and validate the required marker (`.vite/manifest.json` for PWA)
+- for PWA manifests, verify the `index.html` entry and reachable static `imports` files exist inside the resolved build directory
+- on `--dry-run`, report validation success without modifying files
+- otherwise stage the validated build, atomically swap it into the public target, and remove temp/backup directories
+
+The command does not keep rollback archives; recovery relies on the atomic replace's backup/restore behavior during the swap.
+
 ## Media Caching
 
 **Photo** URLs support cache versioning via the `v` parameter.
