@@ -1,0 +1,20 @@
+tools/README.md
+  h_2231ff2aa93473 1-31
+tools/count-readme-inputs.sql
+  h_2231ff2aa93473 1-14
+tools/export-readme-inputs.sql
+  h_2231ff2aa93473 1-45
+tools/qa/jsonl_to_csv.py
+  h_2231ff2aa93473 1-65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3924766d46ff2341f5a9a4c1913b98c3d0900157",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
