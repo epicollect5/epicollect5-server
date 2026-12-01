@@ -1,0 +1,16 @@
+tools/README.md
+  h_2231ff2aa93473 1-31
+tools/qa/jsonl_to_csv.py
+  h_2231ff2aa93473 1-65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f468c1d9c8fe94716e7a1b00e1ebf7aca6ca844a",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
