@@ -1,0 +1,14 @@
+tools/qa/jsonl_to_csv.py
+  h_2231ff2aa93473 37-40,45-50,54,59-65,67-68
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "493034872b92ea7d549eb18db16e7cdbd1d21bab",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
