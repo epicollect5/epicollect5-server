@@ -10,11 +10,11 @@ reviews:
 
   # Optional: Configure which files to review
   path_filters:
-    - "!vendor/**"
-    - "!node_modules/**"
-    - "!storage/**"
-    - "!bootstrap/cache/**"
-    - "!public/pwa/**"
+    - "!**/vendor/**"
+    - "!**/node_modules/**"
+    - "!**/storage/**"
+    - "!**/bootstrap/cache/**"
+    - "!**/public/pwa/**"
   # Disable PHPMD (PHP Mess Detector) checks
   tools:
     phpmd:
