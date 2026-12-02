@@ -1,0 +1,22 @@
+public/pwa/.vite/manifest.json
+  h_2231ff2aa93473 11-12,17,25,31-34,50-55,64,97,102,106,114-115
+public/pwa/assets/ModalPhoto-BtRWpLwA.js
+  h_2231ff2aa93473 1-2
+public/pwa/assets/app-BBKcqPvg.js
+  h_2231ff2aa93473 1-2,38-42
+public/pwa/assets/index-3-kFgYWL.js
+  h_2231ff2aa93473 1
+public/pwa/assets/vendor-common-BW8aj2Bk.js
+  h_2231ff2aa93473 1-5,9-13,16-19,26,28,395-396
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0fb835c371102c172b65d68c293f0e67df7a18e8",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
