@@ -1,0 +1,14 @@
+app/Console/Commands/SystemHotfixCommand.php
+  h_2231ff2aa93473 322-342,363,381-406
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "71df66511a28d7d089aa9c12a342acf2268d01cd",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
