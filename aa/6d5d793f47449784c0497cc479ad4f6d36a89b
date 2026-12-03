@@ -1,0 +1,16 @@
+tests/Console/Commands/SystemHotfixCommandTest.php
+  h_2231ff2aa93473 166-200
+tests/Http/Validation/Project/RuleProjectDefinition/MaliciousContentValidationTest.php
+  h_2231ff2aa93473 1-218
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "aa6d5d793f47449784c0497cc479ad4f6d36a89b",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
