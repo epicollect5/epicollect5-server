@@ -319,6 +319,27 @@ class SystemHotfixCommand extends Command
             throw new \RuntimeException('PWA manifest has no index.html entry: ' . $marker);
         }
 
+        foreach ($manifest as $key => $entry) {
+            if (!is_array($entry)) {
+                throw new \RuntimeException('PWA manifest entry must be an object: ' . (string) $key);
+            }
+
+            $file = $entry['file'] ?? null;
+            if (is_string($file) && $file !== '') {
+                $this->assertManifestPathWithinBuild($file, $sourceDir, $resolvedSourceDir, 'file');
+            }
+
+            $cssFiles = $entry['css'] ?? [];
+            if ($cssFiles !== []) {
+                if (!is_array($cssFiles)) {
+                    throw new \RuntimeException('PWA manifest css must be an array: ' . (string) $key);
+                }
+                foreach ($cssFiles as $cssFile) {
+                    $this->assertManifestPathWithinBuild($cssFile, $sourceDir, $resolvedSourceDir, 'stylesheet');
+                }
+            }
+        }
+
         $queue = ['index.html'];
         $visited = [];
 
@@ -339,20 +360,7 @@ class SystemHotfixCommand extends Command
                 throw new \RuntimeException('PWA manifest entry has no file: ' . $key);
             }
 
-            $filePath = $sourceDir . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $file);
-            if (!is_file($filePath)) {
-                throw new \RuntimeException('PWA manifest file missing in archive: ' . $file);
-            }
-
-            $resolvedFilePath = realpath($filePath);
-            if ($resolvedFilePath === false) {
-                throw new \RuntimeException('Unable to resolve PWA manifest file path: ' . $file);
-            }
-
-            if ($resolvedFilePath !== $resolvedSourceDir &&
-                !str_starts_with($resolvedFilePath, $resolvedSourceDir . DIRECTORY_SEPARATOR)) {
-                throw new \RuntimeException('PWA manifest file outside the build directory: ' . $file);
-            }
+            $this->assertManifestPathWithinBuild($file, $sourceDir, $resolvedSourceDir, 'file');
 
             $imports = $entry['imports'] ?? [];
             if (!is_array($imports)) {
@@ -367,6 +375,32 @@ class SystemHotfixCommand extends Command
                     $queue[] = $importKey;
                 }
             }
+        }
+    }
+
+    private function assertManifestPathWithinBuild(
+        mixed $path,
+        string $sourceDir,
+        string $resolvedSourceDir,
+        string $type
+    ): void {
+        if (!is_string($path) || $path === '') {
+            throw new \RuntimeException('PWA manifest ' . $type . ' path must be a string');
+        }
+
+        $filePath = $sourceDir . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $path);
+        if (!is_file($filePath)) {
+            throw new \RuntimeException('PWA manifest ' . $type . ' missing in archive: ' . $path);
+        }
+
+        $resolvedFilePath = realpath($filePath);
+        if ($resolvedFilePath === false) {
+            throw new \RuntimeException('Unable to resolve PWA manifest ' . $type . ' path: ' . $path);
+        }
+
+        if ($resolvedFilePath !== $resolvedSourceDir &&
+            !str_starts_with($resolvedFilePath, $resolvedSourceDir . DIRECTORY_SEPARATOR)) {
+            throw new \RuntimeException('PWA manifest ' . $type . ' outside the build directory: ' . $path);
         }
     }
 
