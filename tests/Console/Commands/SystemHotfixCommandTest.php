@@ -168,6 +168,41 @@ class SystemHotfixCommandTest extends TestCase
         $this->assertSame($this->manifest('old'), File::get($dest . '/.vite/manifest.json'));
     }
 
+    public function test_manifest_stylesheet_file_must_exist(): void
+    {
+        $public = $this->tempDir . '/public';
+        $dest = $public . '/pwa';
+        File::ensureDirectoryExists($dest . '/.vite');
+        File::put($dest . '/.vite/manifest.json', $this->manifest('old'));
+
+        $manifest = json_encode([
+            'index.html' => [
+                'file' => 'assets/index-new.js',
+                'isEntry' => true,
+            ],
+            '_lazy.js' => [
+                'file' => 'assets/lazy-new.js',
+                'css' => ['assets/lazy-new.css'],
+            ],
+        ]);
+
+        $archivePath = $this->makeArchive('pwa', '99.0.0', [
+            '.vite/manifest.json' => $manifest,
+            'assets/index-new.js' => 'new',
+            'assets/lazy-new.js' => 'new',
+        ]);
+        $url = 'https://example.test/pwa-99.0.0.tar.gz';
+        Http::fake([$url => Http::response(File::get($archivePath), 200)]);
+        config()->set('epicollect.setup.hotfix.pwa_url', $url);
+        $this->app->usePublicPath($public);
+
+        $this->artisan('system:hotfix', ['target' => 'pwa', '--release' => '99.0.0'])
+            ->expectsOutputToContain('PWA manifest stylesheet missing in archive')
+            ->assertExitCode(1);
+
+        $this->assertSame($this->manifest('old'), File::get($dest . '/.vite/manifest.json'));
+    }
+
     public function test_manifest_entry_outside_the_build_dir_is_rejected(): void
     {
         $public = $this->tempDir . '/public';
