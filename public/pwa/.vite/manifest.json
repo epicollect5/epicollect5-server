@@ -12,8 +12,8 @@
     "file": "assets/app-CAiKe_Ro.css",
     "src": "_app-CAiKe_Ro.css"
   },
-  "_app-CanjuwHB.js": {
-    "file": "assets/app-CanjuwHB.js",
+  "_app-D23qwzyo.js": {
+    "file": "assets/app-D23qwzyo.js",
     "name": "app",
     "imports": [
       "_rolldown-runtime-XKyaHtl9.js",
@@ -26,7 +26,7 @@
     "dynamicImports": [
       "_vendor-pcre2-BxxQkIq3.js",
       "src/components/modals/ModalPhoto.vue",
-      "_app-CanjuwHB.js"
+      "_app-D23qwzyo.js"
     ],
     "css": [
       "assets/app-CAiKe_Ro.css"
@@ -94,16 +94,16 @@
     "name": "vendor-vue"
   },
   "index.html": {
-    "file": "assets/index-ClLBMKvM.js",
+    "file": "assets/index-BmjmaeZh.js",
     "name": "index",
     "src": "index.html",
     "isEntry": true,
     "imports": [
-      "_app-CanjuwHB.js"
+      "_app-D23qwzyo.js"
     ]
   },
   "src/components/modals/ModalPhoto.vue": {
-    "file": "assets/ModalPhoto-Dhg-buAJ.js",
+    "file": "assets/ModalPhoto-BNLq6FN7.js",
     "name": "ModalPhoto",
     "src": "src/components/modals/ModalPhoto.vue",
     "isDynamicEntry": true,
@@ -112,7 +112,7 @@
       "_vendor-ionic-Cb9YqMYS.js",
       "_vendor-capacitor-DZhRKqeT.js",
       "_vendor-common-BW8aj2Bk.js",
-      "_app-CanjuwHB.js"
+      "_app-D23qwzyo.js"
     ],
     "css": [
       "assets/ModalPhoto-BuzmSROS.css"
