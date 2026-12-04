@@ -1,0 +1,16 @@
+database/migrations/2026_10_07_000001_add_entries_parent_uuid_index.php
+  h_2231ff2aa93473 8,11-15,22-26
+database/migrations/2026_10_07_000002_add_users_api_token_index.php
+  h_2231ff2aa93473 1-31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d18de659e9c4a8165164cb5080a2345101185b65",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
