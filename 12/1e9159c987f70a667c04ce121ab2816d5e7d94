@@ -1,0 +1,14 @@
+docs/database-schema.md
+  h_2231ff2aa93473 10-29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "121e9159c987f70a667c04ce121ab2816d5e7d94",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
