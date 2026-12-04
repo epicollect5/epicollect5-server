@@ -7,6 +7,26 @@ Scope:
 - It is based on the migrations in this repository as of 2026-06-19.
 - JSON shape migrations and read-time JSON contracts are mentioned only where they clarify persisted columns.
 
+## Migration Conventions
+
+All migrations MUST be atomic and idempotent (mandatory from 2026-12 onwards):
+
+- **One schema change per migration file** (e.g. one index per file). MySQL DDL is non-transactional: `Migrator::runMigration()` only wraps migrations in a transaction when the schema grammar supports it (false for MySQL), and MySQL commits DDL implicitly regardless. A mid-migration failure therefore leaves earlier changes applied but the migration unrecorded, so the next `php artisan migrate` re-runs the whole file and fails on the already-applied change ("Duplicate key name") — permanently stuck until manual intervention.
+- **Guard every change in `up()` so it is skipped when already applied:**
+
+  ```php
+  $table = config('epicollect.tables.entries');
+  if (Schema::hasIndex($table, 'idx_name')) {
+      return;
+  }
+  Schema::table($table, function (Blueprint $table) {
+      $table->index([...], 'idx_name');
+  });
+  ```
+
+- **Guard `down()` symmetrically** (`if (!Schema::hasIndex($table, 'idx_name')) { return; }` before `dropIndex`).
+- Guards make migrations safe to retry, safe on partially-migrated environments (e.g. local test DBs), and safe when re-applied across environments.
+
 ## Current Tables
 
 ### `users`
