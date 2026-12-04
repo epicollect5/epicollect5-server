@@ -1,0 +1,14 @@
+tests/Http/Controllers/Api/Entries/Upload/Internal/EditExistingEntries/EditExistingHierarchyEntryTest.php
+  h_2231ff2aa93473 6,2204-2207,2211-2215,2278-2294
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a9f1b8e10a613dfb6e2a9697cec10e1a4991e0fb",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
