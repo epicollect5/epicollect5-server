@@ -250,7 +250,8 @@ class UploadWebController extends UploadControllerBase
         //perform the deletion
         try {
             //delete leftover branch entries
-            $leftoverBranchEntries = BranchEntry::where('owner_uuid', $this->entryStructure->getEntryUuid())
+            $leftoverBranchEntries = BranchEntry::where('project_id', $this->requestedProject()->getId())
+                ->where('owner_uuid', $this->entryStructure->getEntryUuid())
                 ->whereIn('owner_input_ref', $skippedBranchRefs)
                 ->get();
 
@@ -270,6 +271,7 @@ class UploadWebController extends UploadControllerBase
             }
         } catch (Throwable $e) {
             Log::error('Could not delete leftover branches', [
+                'project_id' => $this->requestedProject()->getId(),
                 'owner_uuid' => $this->entryStructure->getEntryUuid(),
                 'owner_input_ref(s)' => $skippedBranchRefs,
                 'exception' => $e->getMessage()
