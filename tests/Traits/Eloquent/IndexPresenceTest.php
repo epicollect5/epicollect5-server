@@ -110,4 +110,17 @@ class IndexPresenceTest extends TestCase
 
         $this->assertTrue($foundAny, "Expected an index on $entriesTable covering at least (project_id, form_ref[, parent_uuid]). Available indexes: " . json_encode($indexes));
     }
+
+    public function test_slow_queries_indexes_exist(): void
+    {
+        $entriesTable = config('epicollect.tables.entries');
+        $entriesIndexes = $this->getTableIndexes($entriesTable);
+        $this->assertArrayHasKey('idx_entries_project_form_ref_parent_uuid', $entriesIndexes, 'Missing index on ' . $entriesTable . ': ' . json_encode(array_keys($entriesIndexes)));
+        $this->assertSame(['project_id', 'form_ref', 'parent_uuid'], array_values($entriesIndexes['idx_entries_project_form_ref_parent_uuid']));
+
+        $usersTable = config('epicollect.tables.users');
+        $usersIndexes = $this->getTableIndexes($usersTable);
+        $this->assertArrayHasKey('idx_users_api_token', $usersIndexes, 'Missing index on ' . $usersTable . ': ' . json_encode(array_keys($usersIndexes)));
+        $this->assertSame(['api_token'], array_values($usersIndexes['idx_users_api_token']));
+    }
 }
