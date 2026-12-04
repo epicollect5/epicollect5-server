@@ -1,0 +1,14 @@
+app/Http/Controllers/Api/Entries/Upload/UploadWebController.php
+  h_2231ff2aa93473 253-254,274
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "668f498f9c8c526d9271813c71bdd6b25c8a6fe0",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
