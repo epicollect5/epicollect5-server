@@ -30,6 +30,7 @@ Columns:
 Indexes:
 - Primary key on `id`
 - Unique index `email` on `email`
+- Index `idx_users_api_token` on `api_token`
 
 Notes:
 - The old `provider` column was dropped when `users_providers` was introduced.
@@ -241,6 +242,7 @@ Indexes:
 - Index `fk_entries_project_id` on `project_id`
 - Composite index `entries_search` on `project_id`, `form_ref`, `created_at`
 - Composite index `idx_entries_project_form_ref_id` on `project_id`, `form_ref`, `id`
+- Composite index `idx_entries_project_form_ref_parent_uuid` on `project_id`, `form_ref`, `parent_uuid`
 
 Notes:
 - The foreign key from `project_id` to `projects.id` was dropped in 2023.
