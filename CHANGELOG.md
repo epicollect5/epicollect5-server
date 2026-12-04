@@ -1,5 +1,10 @@
 ## Release Notes
 
+# 13.0.6
+
+- Fix: filter leftover branch entries by project_id when resolving branch lookups.
+- Performance: add indexes for slow query lookups (idempotent, split migrations).
+
 # 13.0.5
 
 - Add Postmark mailer support.
