@@ -3,6 +3,7 @@
 namespace Tests\Http\Controllers\Api\Entries\Upload\Internal\EditExistingEntries;
 
 use Auth;
+use DB;
 use ec5\Libraries\Generators\EntryGenerator;
 use ec5\Libraries\Generators\ProjectDefinitionGenerator;
 use ec5\Models\Entries\BranchEntry;
@@ -2200,9 +2201,18 @@ class EditExistingHierarchyEntryTest extends TestCase
         $jumpedBranchRef = $this->faker->randomElement($branchRefs);
         $entryPayloads[0]['data']['entry']['answers'][$jumpedBranchRef]['was_jumped'] = true;
 
+        //capture SQL to assert the leftover branch lookup filters by project_id
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+
         $response = [];
         try {
             $response[] = $this->actingAs($this->user)->post($this->endpoint . $this->project->slug, $entryPayloads[0]);
+
+            //snapshot the SQL issued by the upload itself, before test assertions add their own queries
+            $uploadQueries = DB::getQueryLog();
+            DB::disableQueryLog();
+
             $response[0]->assertStatus(200);
 
             $response[0]->assertExactJson(
@@ -2264,6 +2274,23 @@ class EditExistingHierarchyEntryTest extends TestCase
                     //assert branch counts are updated accordingly
                     $this->assertEquals(0, $branchCounts[$branchRef]);
                 }
+            }
+
+            //every branch_entries lookup by owner_uuid must filter by project_id,
+            //otherwise MySQL full-scans the table (slow log: 15M+ rows examined)
+            $ownerLookups = array_filter(
+                $uploadQueries,
+                fn ($query) => str_contains($query['query'], 'from `branch_entries`')
+                    && str_contains($query['query'], '`owner_uuid` =')
+            );
+
+            $this->assertNotEmpty($ownerLookups, 'expected a branch_entries lookup by owner_uuid during upload');
+            foreach ($ownerLookups as $lookup) {
+                $this->assertStringContainsString(
+                    '`project_id` =',
+                    $lookup['query'],
+                    'branch_entries lookup by owner_uuid must include project_id: ' . $lookup['query']
+                );
             }
         } catch (Throwable $e) {
             $this->logTestError($e, $response);
