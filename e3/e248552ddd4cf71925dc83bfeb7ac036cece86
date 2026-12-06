@@ -1,0 +1,16 @@
+database/migrations/2026_12_06_000001_drop_index_uuid_on_entries.php
+  h_2231ff2aa93473 1-30
+database/migrations/2026_12_06_000002_drop_index_uuid_on_branch_entries.php
+  h_2231ff2aa93473 1-30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e3e248552ddd4cf71925dc83bfeb7ac036cece86",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
