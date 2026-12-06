@@ -267,6 +267,7 @@ Indexes:
 Notes:
 - The foreign key from `project_id` to `projects.id` was dropped in 2023.
 - The original migration sets compressed row format for this table.
+- A non-unique index `index_uuid` on `uuid` was added by hand in production only and is dropped by migration `2026_12_06_000001_drop_index_uuid_on_entries`; the unique index `uuid` serves those lookups.
 
 Persisted JSON contracts:
 - `entry_data` stores the normalised entry envelope described by `public/schemas/entry-data.schema.json`
@@ -385,6 +386,7 @@ Foreign keys:
 Notes:
 - The foreign key from `project_id` to `projects.id` was dropped in 2023.
 - The original migration sets compressed row format for this table.
+- A non-unique index `index_uuid` on `uuid` was added by hand in production only and is dropped by migration `2026_12_06_000002_drop_index_uuid_on_branch_entries`; the unique index `uuid` serves those lookups.
 
 `branch_entries.entry_data` and `branch_entries.geo_json_data` use the same published schemas as `entries`, with `type` set to `branch_entry` and the branch ownership fields populated under `relationships.branch.data`.
 
