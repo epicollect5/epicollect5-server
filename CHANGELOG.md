@@ -1,5 +1,9 @@
 ## Release Notes
 
+# 13.0.7
+
+- Performance: drop the redundant `index_uuid` on `entries` and `branch_entries` (idempotent, split migrations).
+
 # 13.0.6
 
 - Fix: filter leftover branch entries by project_id when resolving branch lookups.
