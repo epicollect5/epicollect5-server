@@ -123,4 +123,17 @@ class IndexPresenceTest extends TestCase
         $this->assertArrayHasKey('idx_users_api_token', $usersIndexes, 'Missing index on ' . $usersTable . ': ' . json_encode(array_keys($usersIndexes)));
         $this->assertSame(['api_token'], array_values($usersIndexes['idx_users_api_token']));
     }
+
+    public function test_redundant_index_uuid_is_dropped(): void
+    {
+        // index_uuid was a hand-added, non-unique duplicate of the unique `uuid` index (production only).
+        $tables = [config('epicollect.tables.entries'), config('epicollect.tables.branch_entries')];
+        foreach ($tables as $table) {
+            $indexes = $this->getTableIndexes($table);
+
+            $this->assertArrayNotHasKey('index_uuid', $indexes, "Redundant index index_uuid must not exist on $table");
+            $this->assertArrayHasKey('uuid', $indexes, "Missing index uuid on $table: " . json_encode(array_keys($indexes)));
+            $this->assertSame(['uuid'], array_values($indexes['uuid']));
+        }
+    }
 }
