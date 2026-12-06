@@ -1,0 +1,14 @@
+tests/Traits/Eloquent/IndexPresenceTest.php
+  h_2231ff2aa93473 126-138
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "863c992730e244eacec529ceb285a31ae38a982c",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
