@@ -1,0 +1,14 @@
+CHANGELOG.md
+  h_2231ff2aa93473 3-6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d97ca2793dbac70a6ac2c8c0abfb11e01d5f62fd",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
