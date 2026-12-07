@@ -1,0 +1,30 @@
+CHANGELOG.md
+  h_2231ff2aa93473 3-11
+app/Http/Controllers/Api/Entries/Upload/UploadWebController.php
+  h_2231ff2aa93473 253-254,274
+database/migrations/2026_10_07_000001_add_entries_parent_uuid_index.php
+  h_2231ff2aa93473 1-30
+database/migrations/2026_10_07_000002_add_users_api_token_index.php
+  h_2231ff2aa93473 1-31
+database/migrations/2026_12_06_000001_drop_index_uuid_on_entries.php
+  h_2231ff2aa93473 1-30
+database/migrations/2026_12_06_000002_drop_index_uuid_on_branch_entries.php
+  h_2231ff2aa93473 1-30
+docs/database-schema.md
+  h_2231ff2aa93473 10-29,53,265,270,389
+tests/Http/Controllers/Api/Entries/Upload/Internal/EditExistingEntries/EditExistingHierarchyEntryTest.php
+  h_2231ff2aa93473 6,2204-2207,2211-2215,2278-2294
+tests/Traits/Eloquent/IndexPresenceTest.php
+  h_2231ff2aa93473 113-138
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "98a45eec1bdae18f3e0fd77485ee19a121086634",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
