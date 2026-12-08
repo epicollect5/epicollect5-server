@@ -1,0 +1,30 @@
+public/pwa/assets/vendor-capacitor-De7yTIc-.js
+  h_2231ff2aa93473 1,3
+public/pwa/assets/ModalPhoto-DRmjlUTJ.js
+  h_2231ff2aa93473 1-2
+public/pwa/.vite/manifest.json
+  h_2231ff2aa93473 11-13,15-16,21-24,27,29,32,39-40,44,47,54-55,60-61,64,70-71,76,79,82-83,97,102,106,112-115
+public/pwa/assets/vendor-ionic-DDK8rnQe.js
+  h_2231ff2aa93473 1-2
+public/pwa/assets/index-BOtQ-uTn.js
+  h_2231ff2aa93473 1
+public/pwa/assets/app-DayKMP1R.js
+  h_2231ff2aa93473 1-2,6,10,14,18,22,26,30,34,38-42
+public/pwa/assets/vendor-pcre2-4z4ZcsjS.js
+  h_2231ff2aa93473 2,717
+public/pwa/assets/app-D08ySrDg.css
+  h_2231ff2aa93473 1
+public/pwa/assets/vendor-common-CvxcxViu.js
+  h_2231ff2aa93473 1-13,16-21,24-27,34,36,403-404
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b5031cf233787c49f983b860313dbb0d5af32bec",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
