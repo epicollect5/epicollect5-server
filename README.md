@@ -31,10 +31,12 @@ mobile clients and the web interface.
    generate the app key).
 2. Install frontend tooling: `npm install` (or `yarn`), then build assets with `npm run prod` for production or
    `npm run dev` for watch mode.
-3. Configure `.env` (database credentials, mail, storage drivers). Run `php artisan storage:link` to expose
+3. Install git hooks: `npm run hooks:install` (sets `core.hooksPath` to `.githooks` — a `commit-msg` hook strips
+   AI attribution from commit messages and a `pre-push` hook blocks pushes containing such commits).
+4. Configure `.env` (database credentials, mail, storage drivers). Run `php artisan storage:link` to expose
    `storage/app/public` via `public/storage`.
-4. Run database migrations and seeders: `php artisan migrate --seed` (adjust env and database as needed).
-5. Start the dev server: `php artisan serve --host=0.0.0.0` or use your preferred web server pointing at `public/`.
+5. Run database migrations and seeders: `php artisan migrate --seed` (adjust env and database as needed).
+6. Start the dev server: `php artisan serve --host=0.0.0.0` or use your preferred web server pointing at `public/`.
 
 ## Testing and quality gates
 

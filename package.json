@@ -1,6 +1,7 @@
 {
   "private": true,
   "scripts": {
+    "hooks:install": "git config core.hooksPath .githooks",
     "prod": "npm run schemas:check && gulp --production",
     "dev": "npm run schemas:check && gulp watch",
     "schemas:check": "php artisan system:check-schemas"
