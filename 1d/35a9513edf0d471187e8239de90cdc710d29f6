@@ -1,0 +1,14 @@
+config/epicollect/setup.php
+  h_2231ff2aa93473 85
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1d35a9513edf0d471187e8239de90cdc710d29f6",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
