@@ -1,0 +1,14 @@
+composer.lock
+  h_2231ff2aa93473 7,4489-4678
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ae3ed55fcd6411589ab3c6a357a242e613ee7791",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
