@@ -1,0 +1,112 @@
+app/Console/Commands/ProjectsValidateCommand.php
+  h_2231ff2aa93473 1-127
+app/Console/Kernel.php
+  h_2231ff2aa93473 15,37
+app/DTO/ProjectDTO.php
+  h_2231ff2aa93473 5,9,11,191-192,200-202,204,214-216,223-224,229-242,246-316,394,465-469
+app/DTO/ProjectMappingDTO.php
+  h_2231ff2aa93473 86-97,118
+app/Http/Controllers/Api/Project/ProjectController.php
+  h_2231ff2aa93473 13,17,36,52,60,74,78,84-109,310-329
+app/Http/Controllers/Web/Project/ProjectController.php
+  h_2231ff2aa93473 62-70,72-78
+app/Http/Controllers/Web/Project/ProjectImportController.php
+  h_2231ff2aa93473 6,11,16,19,25,27-28,33,44-46,50,54,58,64,82-83,118-120,122-123,125-128,130
+app/Http/Middleware/PreventRequestsDuringMaintenance.php
+  h_2231ff2aa93473 16
+app/Http/Validation/Project/Mapping/RuleImportProjectMapping.php
+  h_2231ff2aa93473 1-101
+app/Http/Validation/Project/Mapping/RuleMappingUpdate.php
+  h_2231ff2aa93473 20-22,24,30-31
+app/Http/Validation/Project/RuleForm.php
+  h_2231ff2aa93473 21
+app/Http/Validation/Project/RuleInput.php
+  h_2231ff2aa93473 285-290
+app/Http/Validation/Project/RuleProjectDefinition.php
+  h_2231ff2aa93473 68-75,100-113
+app/Http/Validation/Schemas/ProjectSchemaValidator.php
+  h_2231ff2aa93473 1-119
+app/Libraries/Generators/ProjectDefinitionGenerator.php
+  h_2231ff2aa93473 21-26
+app/Libraries/Utilities/Common.php
+  h_2231ff2aa93473 447-464
+app/Libraries/Utilities/Strings.php
+  h_2231ff2aa93473 122-145
+app/Providers/Macros/Response/ApiSchemaError.php
+  h_2231ff2aa93473 1-48
+app/Providers/Macros/Response/ApiSchemaSuccess.php
+  h_2231ff2aa93473 1-61
+app/Providers/Macros/Response/ApiWarningCodeMacro.php
+  h_2231ff2aa93473 1-43
+app/Services/Project/ProjectDefinitionSanitiserService.php
+  h_2231ff2aa93473 1-201
+app/Services/Project/ProjectService.php
+  h_2231ff2aa93473 246-250
+app/Services/Project/ProjectValidationService.php
+  h_2231ff2aa93473 1-388
+composer.json
+  h_2231ff2aa93473 46-47
+composer.lock
+  h_2231ff2aa93473 7,4489-4678
+config/app.php
+  h_2231ff2aa93473 194-196
+config/epicollect/codes.php
+  h_2231ff2aa93473 344-346
+config/epicollect/limits.php
+  h_2231ff2aa93473 14
+config/epicollect/setup.php
+  h_2231ff2aa93473 61-63
+database/factories/ModelFactory.php
+  h_2231ff2aa93473 188,191
+routes/api_external.php
+  h_2231ff2aa93473 148,150,157
+tests/Console/Commands/ProjectsValidateCommandTest.php
+  h_2231ff2aa93473 1-97
+tests/DTO/ProjectDTOTest.php
+  h_2231ff2aa93473 1-208
+tests/Http/Controllers/Api/Project/ProjectControllerExportTest.php
+  h_2231ff2aa93473 6,52
+tests/Http/Controllers/Api/Project/ProjectValidateImportControllerTest.php
+  h_2231ff2aa93473 1-1046
+tests/Http/Controllers/Web/Project/ProjectCreateControllerTest.php
+  h_2231ff2aa93473 235-237
+tests/Http/Controllers/Web/Project/ProjectImportControllerTest.php
+  h_2231ff2aa93473 231-232,236-429,457-469
+tests/Http/Controllers/Web/Project/ProjectImportValidationParityTest.php
+  h_2231ff2aa93473 1-521
+tests/Http/Controllers/Web/Project/ProjectMappingControllerTest.php
+  h_2231ff2aa93473 338-391,881-921
+tests/Http/Validation/Project/Mapping/RuleMappingCreateTest.php
+  h_2231ff2aa93473 5,22-61,123
+tests/Http/Validation/Project/Mapping/RuleMappingStructureTest.php
+  h_2231ff2aa93473 29,68-161
+tests/Http/Validation/Project/Mapping/RuleMappingUpdateTest.php
+  h_2231ff2aa93473 5-6,8,13-14,43,74,101,131,161,167-250
+tests/Http/Validation/Project/RuleFormTest.php
+  h_2231ff2aa93473 26,230-312
+tests/Http/Validation/Project/RuleProjectDefinition/CategoriesTest.php
+  h_2231ff2aa93473 1-201
+tests/Http/Validation/Project/RuleProjectDefinition/MaxFormsTest.php
+  h_2231ff2aa93473 1-95
+tests/Http/Validation/Project/RuleProjectDefinition/RuleProjectDefinitionBaseTest.php
+  h_2231ff2aa93473 119-121
+tests/Libraries/Utilities/CommonTest.php
+  h_2231ff2aa93473 144-169
+tests/Libraries/Utilities/StringsTest.php
+  h_2231ff2aa93473 68-85
+tests/Services/Project/ProjectServiceTest.php
+  h_2231ff2aa93473 1-461
+tests/Services/Project/ProjectValidationServiceTest.php
+  h_2231ff2aa93473 1-178
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5acb693751d655b505d3c8d4813d0582a7c29587",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
