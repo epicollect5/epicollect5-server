@@ -1,0 +1,202 @@
+.agents/skills/commit/SKILL.md
+  h_2231ff2aa93473 10-11,13-14,25
+.agents/skills/release/SKILL.md
+  h_2231ff2aa93473 1-116
+.coderabbit.yml
+  h_2231ff2aa93473 13-17
+.commandcode/settings.json
+  h_2231ff2aa93473 14-16,21
+.env.example
+  h_2231ff2aa93473 77-78,83
+.githooks/commit-msg
+  h_2231ff2aa93473 1-4
+.githooks/pre-push
+  h_2231ff2aa93473 1-46
+.gitignore
+  h_2231ff2aa93473 14,31
+.greptile/config.json
+  h_2231ff2aa93473 1-3
+.opencode/commands/commit.md
+  h_2231ff2aa93473 6
+.opencode/commands/false-positive.md
+  h_2231ff2aa93473 6
+.opencode/commands/issue.md
+  h_2231ff2aa93473 6
+.opencode/commands/publish-issue.md
+  h_2231ff2aa93473 6
+.opencode/commands/qa.md
+  h_2231ff2aa93473 6
+.opencode/commands/release.md
+  h_2231ff2aa93473 1-10
+.opencode/commands/review.md
+  h_2231ff2aa93473 6
+AGENTS.md
+  h_2231ff2aa93473 217-218,229,237
+CHANGELOG.md
+  h_2231ff2aa93473 3-36
+README.md
+  h_2231ff2aa93473 34-36,38-39
+after_pull-dev.sh
+  h_2231ff2aa93473 28-30
+after_pull-prod.sh
+  h_2231ff2aa93473 11-13
+app/Console/Commands/SeedEntriesCommand.php
+  h_2231ff2aa93473 5,17
+app/Console/Commands/SeedMediaCommand.php
+  h_2231ff2aa93473 5,17
+app/Console/Commands/SystemCheckSchemasCommand.php
+  h_2231ff2aa93473 1-87
+app/Console/Kernel.php
+  h_2231ff2aa93473 10,41
+app/Http/Controllers/Api/Entries/DownloadSubsetController.php
+  h_2231ff2aa93473 95-109,114-128
+app/Http/Controllers/Api/Entries/Upload/UploadWebController.php
+  h_2231ff2aa93473 201,252-253,256-260,274
+app/Http/Validation/Entries/Upload/InputRules/RuleInputBase.php
+  h_2231ff2aa93473 8,69-71,73
+app/Http/Validation/Entries/Upload/InputRules/RulePhoneInput.php
+  h_2231ff2aa93473 6,22
+app/Http/Validation/Entries/Upload/InputRules/RuleRadioInput.php
+  h_2231ff2aa93473 34
+app/Http/Validation/Entries/Upload/InputRules/RuleTextInput.php
+  h_2231ff2aa93473 6,23
+app/Http/Validation/Entries/Upload/InputRules/RuleTextareaInput.php
+  h_2231ff2aa93473 6,22
+app/Http/Validation/Project/RuleInput.php
+  h_2231ff2aa93473 6,15,72-76
+app/Libraries/Generators/EntryGenerator.php
+  h_2231ff2aa93473 39
+app/Libraries/Utilities/ProjectRegex.php
+  h_2231ff2aa93473 1-83
+app/Mail/DebugEmailSending.php
+  h_2231ff2aa93473 35
+composer.json
+  h_2231ff2aa93473 33
+composer.lock
+  h_2231ff2aa93473 7,65,69,73-74,82-86,156,158,162,166,170-171,178-179,210,218,222,226,230-231,240,264,280,284,288,292-293,308-312,338,354,500,504,508-509,516,570,586,590,594,598-599,606-608,645,661,665,669,673-674,685-686,717,725,906,910,914-915,922,924-925,933-934,937-944,967,974,976,1051,1055,1059-1060,1065,1068,1097,1109,1113,1117,1121-1122,1127-1128,1140-1141,1221,1237,1241,1245,1249-1250,1305,1321,1325,1329,1333-1334,1424,1440,1444,1448,1452-1453,1457-1458,1462-1463,1510,1526,1530,1534,1538-1539,1543-1544,1553-1554,1561,1579,1581,1653,1657,1661-1662,1709,1725,1872,1876,1880-1881,1897,1953-1954,1957,1961,1965,1969-1970,1974,1987-1991,1997,2002,2051,2077,2086,2089,2092,2096,2098-2099,2116,2135,2137-2138,2188,2305,2309,2313-2314,2333,2339,2377,2381,2385,2389-2390,2433,2435,2439,2443,2447-2448,2496,2500,2504,2508-2509,2515,2520-2521,2568,2726,2730,2734-2735,2783,2795,2799,2803,2807-2808,2830-2831,2845,2902,2988,2992,2996-2997,3002,3007-3015,3038-3041,3079,3142,3146,3150-3151,3219,3221,3225,3229,3233-3234,3238,3274,3276,3280,3284,3288-3289,3323,3325,3329,3333,3337-3338,3348,3369,3381,3385,3389,3393-3394,3400-3401,3455,3457,3461,3465,3469-3470,3477,3479-3481,3490-3498,3500-3501,3546,3554,3558,3562,3566-3567,3571-3572,3645,3653,3657,3661,3665-3666,3729,3737,3741,3745,3749-3750,3755-3756,3759,3803,3805,3809,3813,3817-3818,3822,3829-3830,3887,3891,3895,3899-3900,3926,3945,3980,3992,3996,4000,4004-4005,4056,4058,4062,4066,4070-4071,4081,4092,4164,4168,4172,4176-4177,4182,4185,4188,4194,4217-4218,4220-4225,4229,4231,4235,4239,4243-4244,4248,4264,4320,4322,4856,4860,4864-4865,4873,4915,4927,4931,4935,4939-4940,4944-4946,4949-4954,4968,5000-5005,5009,5031,5047,5745,5749,5753-5754,5758,5817,5819,5881,5885,5889-5890,5926,5938,5942,5946,5950-5951,5976,6021,6041,6045,6049,6053-6054,6101,6121,6125,6129,6133-6134,6179,6199,6203,6207,6211-6212,6277,6297,6357,6361,6365-6366,6404,6424,6428,6432,6436-6437,6476,6496,6500,6504,6508-6509,6558,6578,6582,6586,6590-6591,6643,6663,6667,6671,6675-6676,6723,6743,6747,6751,6755-6756,6793,6813,6817,6821,6825-6826,6861,6881,6979,6983,6987-6988,7037,7057,7061,7065,7069-7070,7119,7139,7143,7147,7151-7152,7210,7238,7258,7262,7266,7270-7271,7322,7342,7346,7350,7354-7355,7360,7366-7367,7395,7406-7409,7415,7419,7423,7427-7428,7452,7484,7504,7591,7595,7599-7600,7649,7669,7673,7677,7681-7682,7736,7756,7760,7764,7768-7769,7821,7841,7845,7849,7853-7854,7906,7926,7930,7934,7938-7939,7990,8010-8090,8094,8098,8102-8103,8150,8170,8174,8178,8182-8183,8230,8250,8254,8258,8262-8263,8310,8330,8334,8338,8342-8343,8390,8410-8493,8497,8501,8505-8506,8556,8576-8650,8654,8658,8662-8663,8695,8715,8719,8723,8727-8728,8783,8803,8807,8811,8815-8816,8868,8888,8892,8896,8900-8901,8955,8975,8979,8983,8987-8988,9046,9066,9070,9074,9078-9079,9146,9166,9170,9174,9178-9179,9228,9248,9252,9256,9260-9261,9306,9326,9330,9334,9338-9339,9355,9393,9413,9417,9421,9425-9426,9474,9494,9551,9554-9555,9559-9560,9565,9567,9587,9611,9618-9619,9631,9769,9773,9777-9778,9786,9791,9853,9865,10016,10020,10024-10025,10069,10081,10085,10089,10093-10094,10101,10104-10107,10145,10157,10215,10219,10223-10224,10233-10234,10274,10282,10286,10290,10294-10295,10303,10306-10313,10315,10352,10356,10360,10364-10365,10369,10404,10408-10409,10412,10416,10420,10424-10425,10467,10469,10473,10477,10481-10482,10489,10497-10502,10565,10687,10691,10695-10696,10738,10773,10785,11202,11206,11210-11211,11216,11221,11284,11288-11289,11292,12575,12579,12583-12584,12663,12667,12671,12675-12676,12742
+config/mail.php
+  h_2231ff2aa93473 45-49
+config/services.php
+  h_2231ff2aa93473 25-28
+database/migrations/2026_10_07_000001_add_entries_parent_uuid_index.php
+  h_2231ff2aa93473 1-30
+database/migrations/2026_10_07_000002_add_users_api_token_index.php
+  h_2231ff2aa93473 1-31
+database/migrations/2026_12_06_000001_drop_index_uuid_on_entries.php
+  h_2231ff2aa93473 1-30
+database/migrations/2026_12_06_000002_drop_index_uuid_on_branch_entries.php
+  h_2231ff2aa93473 1-30
+database/seeders/EntriesSeeder.php
+  h_2231ff2aa93473 6,201-248
+docs/DATABASE-SCHEMA.md
+  h_2231ff2aa93473 10-29,53,136,265,270,389
+docs/architecture.md
+  h_2231ff2aa93473 286-329,1388-1389,1437-1438,1473-1490
+docs/php-upgrade-runbook.md
+  h_2231ff2aa93473 1-688
+package.json
+  h_2231ff2aa93473 4-7
+phpunit.xml
+  h_2231ff2aa93473 2
+public/css/site.css
+  h_2231ff2aa93473 5
+public/data-editor/data-editor.js
+  h_2231ff2aa93473 11-15,67,70-71,73,77
+public/dataviewer/css/dataviewer.css
+  h_2231ff2aa93473 1
+public/dataviewer/js/dataviewer.js
+  h_2231ff2aa93473 1-4,9,14-16,23-24,27,33-34,48-331,337-355,369-379,387-389
+resources/assets/sass/site.scss
+  h_2231ff2aa93473 194-202
+resources/views/admin/tabs/stats.blade.php
+  h_2231ff2aa93473 8
+resources/views/auth/login.blade.php
+  h_2231ff2aa93473 116
+resources/views/auth/passwords/forgot.blade.php
+  h_2231ff2aa93473 54
+resources/views/auth/passwords/reset.blade.php
+  h_2231ff2aa93473 96
+resources/views/auth/profile.blade.php
+  h_2231ff2aa93473 139
+resources/views/auth/signup.blade.php
+  h_2231ff2aa93473 121
+resources/views/header.blade.php
+  h_2231ff2aa93473 58,60-61
+resources/views/project/data_editor.blade.php
+  h_2231ff2aa93473 21,24,35
+resources/views/project/dataviewer.blade.php
+  h_2231ff2aa93473 34-35,40,43,49,66
+resources/views/project/project_apps.blade.php
+  h_2231ff2aa93473 30
+resources/views/project/project_create.blade.php
+  h_2231ff2aa93473 67
+resources/views/project/project_delete.blade.php
+  h_2231ff2aa93473 60
+resources/views/project/project_delete_entries.blade.php
+  h_2231ff2aa93473 58
+resources/views/project/project_details_content.blade.php
+  h_2231ff2aa93473 380
+resources/views/project/project_details_manage_entries.blade.php
+  h_2231ff2aa93473 37
+resources/views/project/project_details_manage_users.blade.php
+  h_2231ff2aa93473 357
+resources/views/project/project_details_mapping_data.blade.php
+  h_2231ff2aa93473 27
+resources/views/project/project_home.blade.php
+  h_2231ff2aa93473 68
+resources/views/project/project_leave.blade.php
+  h_2231ff2aa93473 57
+resources/views/project/project_storage.blade.php
+  h_2231ff2aa93473 106
+resources/views/projects/my_projects.blade.php
+  h_2231ff2aa93473 109
+resources/views/projects/projects_search.blade.php
+  h_2231ff2aa93473 88
+resources/views/staff/reset.blade.php
+  h_2231ff2aa93473 78
+scripts/sanitize-commit-message.mjs
+  h_2231ff2aa93473 1-96
+tests/Fixtures/legacy-question-regex-malformed.php
+  h_2231ff2aa93473 1-47
+tests/Fixtures/legacy-question-regex-valid.php
+  h_2231ff2aa93473 1-1238
+tests/Helpers/StaticAssetHelperTest.php
+  h_2231ff2aa93473 8-9,33,43,54,64
+tests/Http/Controllers/Api/Entries/Download/DownloadSubsetControllerTest.php
+  h_2231ff2aa93473 6,8-9,15-16,523-702
+tests/Http/Controllers/Api/Entries/Upload/Internal/EditExistingEntries/EditExistingHierarchyEntryTest.php
+  h_2231ff2aa93473 6,2204-2207,2211-2215,2278-2294
+tests/Http/Validation/Entries/Upload/InputRules/RuleTextInputLegacyRegexTest.php
+  h_2231ff2aa93473 1-72
+tests/Http/Validation/Project/RuleInput/RegexTest.php
+  h_2231ff2aa93473 1-228
+tests/Libraries/Utilities/ProjectRegexTest.php
+  h_2231ff2aa93473 1-150
+tests/Traits/Eloquent/IndexPresenceTest.php
+  h_2231ff2aa93473 114,117-124,127,129-137
+tests/bootstrap.php
+  h_2231ff2aa93473 1-4
+tools/README.md
+  h_2231ff2aa93473 1-31
+tools/count-question-regex.sql
+  h_2231ff2aa93473 1-13
+tools/count-readme-inputs.sql
+  h_2231ff2aa93473 1-14
+tools/export-question-regex.sql
+  h_2231ff2aa93473 1-46
+tools/export-readme-inputs.sql
+  h_2231ff2aa93473 1-45
+tools/qa/jsonl_to_csv.py
+  h_2231ff2aa93473 1-65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bc3a830f8a9808f923eaabce48d6cae354ed6fe1",
+  "prompts": {},
+  "humans": {
+    "h_2231ff2aa93473": {
+      "author": "Mirko <mirko.menegazzo@gmail.com>"
+    }
+  }
+}
